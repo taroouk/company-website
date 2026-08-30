@@ -16,13 +16,14 @@ export const aboutHeading: Bilingual = {
   en: "Corporate Identity",
 };
 
-// English is a faithful translation of the Arabic PDF copy, confirmed with
-// the client as the required approach for genuine AR→EN content gaps.
+// Opening sentence corrected by the client in chat on 2026-08-18 (the rest
+// of the paragraph — "نعمل في مجالات..." — was explicitly kept as-is). See
+// docs/decisions.md #19.
 export const about: LocalizedBody<AboutBody> = {
   ar: {
-    body: "شركة رائدة في تقديم حلول التحول الذكي المتكاملة. نعمل في مجالات الإعلانات الذكية، تطوير المراكز التجارية، الخدمات الذكية، ومقرات البيع الذاتي، بفريق من الخبراء وشركاء استراتيجيين لتحقيق أعلى قيمة لعملائنا وتأمين استدامة تشغيلية مبتكرة.",
+    body: "شركة رائدة في تطوير خدمات البيع للشركات والخدمات الميدانية. نعمل في مجالات الإعلانات الذكية، تطوير المراكز التجارية، الخدمات الذكية، ومقرات البيع الذاتي، بفريق من الخبراء وشركاء استراتيجيين لتحقيق أعلى قيمة لعملائنا وتأمين استدامة تشغيلية مبتكرة.",
   },
   en: {
-    body: "A leading company in delivering integrated smart-transformation solutions. We work across smart advertising, commercial-center development, smart services, and self-service sales outlets, with a team of experts and strategic partners to deliver the highest value to our clients and secure innovative operational sustainability.",
+    body: "A leading company in developing sales services for companies and field services. We work across smart advertising, commercial-center development, smart services, and self-service sales outlets, with a team of experts and strategic partners to deliver the highest value to our clients and secure innovative operational sustainability.",
   },
 };

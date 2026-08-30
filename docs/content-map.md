@@ -128,14 +128,23 @@ Studies)" — presented as a table with columns المشروع (Project) /
 | محطات النقل والـ LRT   | منظومة معلومات وإعلانات ذكية وشاشات عرض تفاعلية مخصصة لمحطات القطار والنقل السريع.         |
 | شبكة إعلانات المترو    | شاشات إعلامية ورقمية ذات دقة عالية مخصصة لمحطات المترو الرئيسية والمساحات التجارية.        |
 
-**Assets:** none (no images for any of the four projects — see
-`assets.md`).
+**Assets:** four real photos supplied 2026-08-17 (`project-01.jpg`
+through `-04.jpg` — see `assets.md`), mapped in the client's specified
+sequential order.
+
+**CORRECTED (chat, 2026-08-18):** `project-03.jpg` (a mobile sales kiosk
+truck) never matched the PDF's "محطات النقل والـ LRT" row above — flagged
+in `decisions.md` #10. The client replaced that item entirely with
+"تطوير منافذ البيع الخارجية الثابتة والمتحركة للشركات," sourced from the
+company's registration purpose clause (`docs/company-registration.md`),
+which does match the photo. "شبكة إعلانات المترو" was also retitled to
+"شبكة الإعلانات الذكية في خطوط النقل الكهربائي" (description unchanged).
+See `src/data/projects.ts` and `decisions.md` #19 for the current,
+authoritative copy — the PDF table above is left as-is for historical
+reference, not as the current live content.
 
 **Required UI elements:** section heading + 4 project cards (title +
-description + image slot). Matches `src/data/projects.ts` shape already
-scaffolded.
-
-**NEEDS CONFIRMATION:** English copy for projects; one image per project.
+description + image). Matches `src/data/projects.ts`.
 
 ---
 
@@ -148,12 +157,16 @@ scaffolded.
 الذاتي، بفريق من الخبراء وشركاء استراتيجيين لتحقيق أعلى قيمة لعملائنا
 وتأمين استدامة تشغيلية مبتكرة."**
 
-**Assets:** none supplied.
+**CORRECTED (chat, 2026-08-18):** the client replaced the opening
+sentence — "شركة رائدة في تقديم حلول التحول الذكي المتكاملة" is now
+"شركة رائدة في تطوير خدمات البيع للشركات والخدمات الميدانية." The rest of
+the paragraph was explicitly kept as originally sourced above. See
+`src/data/about.ts` and `decisions.md` #19 for the current copy.
 
-**Required UI elements:** heading + body paragraph, optional supporting
-image (none supplied).
+**Assets:** real photo supplied 2026-08-17, `public/assets/about/about-main.jpg`
+(see `assets.md`).
 
-**NEEDS CONFIRMATION:** English translation; any supporting imagery.
+**Required UI elements:** heading + body paragraph + media panel.
 
 ---
 

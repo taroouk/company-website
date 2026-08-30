@@ -459,3 +459,47 @@ alternative (this project has no inherent need for two hosts), but the
 choice belongs to whoever owns the Vercel account/integration, not to a
 default assumption baked into the config. Asked directly; the answer was
 to keep both working.
+
+## 19. About body + two Projects corrected, backed by a second official source
+
+**Context.** The client reviewed the live site and flagged two things via
+chat, each with screenshots circling the exact text: (1) About's opening
+sentence should describe the company as a leader in developing sales and
+field services, not "smart-transformation solutions"; (2) the Projects
+item using `project-03.jpg` (the mobile "VENUS" kiosk truck) was labeled
+"Transit & LRT Stations," which never matched that photo — flagged as a
+likely mismatch back in #10. The client corrected it directly: that slot
+should be "تطوير منافذ البيع الخارجية الثابتة والمتحركة للشركات"
+(development of fixed and mobile external sales outlets), which does
+match the photo. The Metro Advertising Network item's title was also
+corrected to "شبكة الإعلانات الذكية في خطوط النقل الكهربائي."
+
+Alongside these corrections, the client supplied a second official
+source: the company's registered purpose clause and incorporation
+details, saved verbatim to `docs/company-registration.md`.
+
+**Decision.**
+
+- `about.ts`: replaced only the opening sentence of `body`, exactly as
+  given; the rest of the paragraph ("نعمل في مجالات...") was explicitly
+  left untouched per the client's own instruction.
+- `projects.ts`: the item at that array position was renamed from id
+  `transit-lrt-stations` to `outdoor-sales-outlets` (the id is internal,
+  but keeping it aligned with the new topic avoids a confusing
+  id/content mismatch for future edits). Its title uses the client's
+  exact wording; its description is quoted directly from
+  `docs/company-registration.md`'s "تطوير منافذ البيع ومنافذ التوزيع"
+  clause — a real official source, not invented text. `metro-ads-network`
+  kept its id and its PDF-sourced description (still accurate under the
+  new title) — only the title changed, since that's all the client asked
+  to correct there.
+- English translations follow the same faithful-translation approach
+  used throughout this project.
+
+**Not acted on.** `docs/company-registration.md` also contains the
+company's registered office address (which could finally fill Contact's
+long-empty `address` field) and several other registered activities
+(car wash, parking systems, programming/networks, commercial brokerage,
+supplies) not yet reflected anywhere on the site. Neither was touched
+this round — out of scope for what was asked, flagged in that file for a
+future round instead of applied unilaterally.
