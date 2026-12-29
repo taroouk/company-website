@@ -25,17 +25,19 @@ declare module "express-serve-static-core" {
 export const deviceTokenPrefix = "dev_";
 const accessTokenTtlSec = 15 * 60;
 
-export const signAccessToken = (userId: string, secret: string) =>
-  jwt.sign({}, secret, {
+export const signAccessToken = (userId: string, secret: string, version = 0) =>
+  jwt.sign({ v: version }, secret, {
     subject: userId,
     expiresIn: accessTokenTtlSec,
     algorithm: "HS256",
   });
 
-function readUserId(token: string, secret: string): string {
+function readToken(token: string, secret: string) {
   try {
-    const { sub } = jwt.verify(token, secret, { algorithms: ["HS256"] });
-    if (typeof sub === "string") return sub;
+    const payload = jwt.verify(token, secret, { algorithms: ["HS256"] });
+    if (typeof payload === "object" && typeof payload.sub === "string") {
+      return { id: payload.sub, version: Number(payload.v ?? 0) };
+    }
   } catch {
     // Expired, malformed and forged tokens all get the same answer.
   }
@@ -62,12 +64,14 @@ export function authenticate(db: Db, jwtSecret: string): RequestHandler {
       if (!rows[0]) throw unauthorized();
       req.actor = { kind: "device", ...rows[0] };
     } else {
+      const { id, version } = readToken(token, jwtSecret);
       const { rows } = await db.query(
         `SELECT u.id, u.dealership_id AS "dealershipId", u.branch_id AS "branchId",
                 u.role, d.is_platform AS "isPlatform"
            FROM users u JOIN dealerships d ON d.id = u.dealership_id
-          WHERE u.id = $1 AND u.is_active AND d.status = 'active'`,
-        [readUserId(token, jwtSecret)],
+          WHERE u.id = $1 AND u.session_version = $2
+            AND u.is_active AND d.status = 'active'`,
+        [id, version],
       );
       if (!rows[0]) throw unauthorized();
       req.actor = { kind: "user", ...rows[0] };

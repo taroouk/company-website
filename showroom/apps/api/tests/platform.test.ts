@@ -114,6 +114,10 @@ describe("Techno managing showrooms", () => {
       .send(input)
       .expect(201);
     expect(body.status).toBe("active");
+    const before = await login(newApp(), input.email, input.password).expect(
+      200,
+    );
+    await call("get", "/auth/me", before.body.accessToken).expect(200);
     const accounts = await call(
       "get",
       `/platform/dealerships/${body.id}/users`,
@@ -129,6 +133,8 @@ describe("Techno managing showrooms", () => {
     const own = newApp();
     await login(own, input.email, input.password).expect(401);
     await login(own, input.email, "another-long-password").expect(200);
+    // The token from before the reset stops at once, not in 15 minutes.
+    await call("get", "/auth/me", before.body.accessToken).expect(401);
   });
 
   it("cannot reset an account through the wrong showroom", async () => {

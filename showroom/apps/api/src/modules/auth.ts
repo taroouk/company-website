@@ -60,10 +60,22 @@ export function authRoutes(
   // Compared against when the email is unknown, so timing reveals nothing.
   const decoyHash = hashPassword(randomToken());
 
-  const sendSession = (res: Response, user: User, refreshToken: string) => {
+  const sendSession = async (
+    res: Response,
+    user: User,
+    refreshToken: string,
+  ) => {
+    const { rows } = await db.query<{ version: number }>(
+      "SELECT session_version AS version FROM users WHERE id = $1",
+      [user.id],
+    );
     res.cookie(cookieName, refreshToken, { ...cookie, maxAge: refreshTtlMs });
     const session: Session = {
-      accessToken: signAccessToken(user.id, config.JWT_SECRET),
+      accessToken: signAccessToken(
+        user.id,
+        config.JWT_SECRET,
+        rows[0]!.version,
+      ),
       user,
     };
     res.json(session);
@@ -128,7 +140,11 @@ export function authRoutes(
         "This dealership account is not active",
       );
     }
-    sendSession(res, user, await issueRefreshToken(db, user.id, randomUUID()));
+    await sendSession(
+      res,
+      user,
+      await issueRefreshToken(db, user.id, randomUUID()),
+    );
   });
 
   router.post("/refresh", async (req, res) => {
@@ -186,7 +202,7 @@ export function authRoutes(
       res.clearCookie(cookieName, cookie);
       throw unauthorized();
     }
-    sendSession(res, result.user, result.refreshToken);
+    await sendSession(res, result.user, result.refreshToken);
   });
 
   // Works from the cookie alone, so signing out succeeds even after the
