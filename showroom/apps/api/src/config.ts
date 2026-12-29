@@ -9,15 +9,30 @@ const schema = z.object({
   /** Public address of the company website, for editing its content. */
   WEBSITE_URL: z.url().optional(),
   /** Mail service for new-message notifications: smtps://user:pass@host. */
-  SMTP_URL: z.string().optional(),
+  SMTP_URL: z.url({ protocol: /^smtps?$/ }).optional(),
   MAIL_FROM: z.string().optional(),
   TRUST_PROXY: z.coerce.number().int().min(0).default(0),
 });
 
 export type Config = z.infer<typeof schema>;
 
+const checked = schema
+  .refine((c) => !c.SMTP_URL === !c.MAIL_FROM, {
+    message: "Set SMTP_URL and MAIL_FROM together",
+    path: ["MAIL_FROM"],
+  })
+  // The secret `npm run dev` uses is public.
+  .refine(
+    (c) =>
+      c.NODE_ENV !== "production" ||
+      !c.JWT_SECRET.startsWith("local-development"),
+    { message: "Choose your own secret", path: ["JWT_SECRET"] },
+  );
+
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
-  const parsed = schema.safeParse(env);
+  // A variable left blank, as in .env.example, is one that is not set.
+  const set = Object.fromEntries(Object.entries(env).filter(([, v]) => v));
+  const parsed = checked.safeParse(set);
   if (!parsed.success) {
     throw new Error(`Invalid environment:\n${z.prettifyError(parsed.error)}`);
   }

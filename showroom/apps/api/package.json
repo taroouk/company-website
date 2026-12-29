@@ -5,9 +5,11 @@
   "type": "module",
   "scripts": {
     "dev": "tsx scripts/dev.ts",
-    "build": "esbuild src/server.ts src/migrate.ts --bundle --platform=node --format=esm --target=node22 --packages=external --alias:@showroom/shared=../../packages/shared/src/index.ts --outdir=dist",
+    "build": "esbuild src/server.ts src/migrate.ts src/create-admin.ts src/test-mail.ts --bundle --platform=node --format=esm --target=node22 --packages=external --alias:@showroom/shared=../../packages/shared/src/index.ts --outdir=dist",
     "start": "node dist/server.js",
     "migrate": "node dist/migrate.js",
+    "create-admin": "node dist/create-admin.js",
+    "test-mail": "node dist/test-mail.js",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },
