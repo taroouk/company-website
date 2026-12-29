@@ -1,0 +1,38 @@
+{
+  "name": "techno-showroom",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "concurrently -k -n api,web \"npm run dev -w @showroom/api\" \"npm run dev -w @showroom/web\"",
+    "dev:lan": "concurrently -k -n api,web \"npm run dev -w @showroom/api\" \"npm run dev:lan -w @showroom/web\"",
+    "build": "npm run build -w @showroom/api && npm run build -w @showroom/web",
+    "test": "npm run test -w @showroom/api",
+    "typecheck": "npm run typecheck --workspaces",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "concurrently": "^10.1.0",
+    "eslint": "^9.39.5",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.1",
+    "prettier": "^3.10.3",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.77.0"
+  },
+  "allowScripts": {
+    "@embedded-postgres/darwin-x64@19.0.0-beta.20": true,
+    "esbuild@0.28.2": true,
+    "fsevents@2.3.3": true,
+    "@embedded-postgres/linux-x64@19.0.0-beta.20": true
+  }
+}
