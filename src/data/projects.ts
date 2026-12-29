@@ -1,11 +1,12 @@
+import type { ImageId } from "./images";
 import type { Bilingual, LocalizedBody } from "./types";
 
 export type Project = {
   id: string;
   title: string;
   description: string;
-  /** Local image path — see docs/assets.md. */
-  image: string;
+  /** Key of its picture in src/data/images.ts. */
+  image: ImageId;
 };
 
 // Source: docs/official-content.pdf, page 2,
@@ -24,11 +25,11 @@ export const projectsHeading: Bilingual = {
 // Real supplied assets (public/assets/projects/), mapped in the exact
 // sequential order the client specified — project-01 through project-04
 // against this array's existing project order.
-const projectImages: Record<string, string> = {
-  "smart-car-parking": "/assets/projects/project-01.jpg",
-  "smart-car-wash": "/assets/projects/project-02.jpg",
-  "outdoor-sales-outlets": "/assets/projects/project-03.jpg",
-  "metro-ads-network": "/assets/projects/project-04.jpg",
+const projectImages: Record<string, ImageId> = {
+  "smart-car-parking": "project-1",
+  "smart-car-wash": "project-2",
+  "outdoor-sales-outlets": "project-3",
+  "metro-ads-network": "project-4",
 };
 
 // English is a faithful translation of the Arabic copy. The two Arabic

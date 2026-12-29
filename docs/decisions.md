@@ -503,3 +503,35 @@ long-empty `address` field) and several other registered activities
 supplies) not yet reflected anywhere on the site. Neither was touched
 this round — out of scope for what was asked, flagged in that file for a
 future round instead of applied unilaterally.
+
+## 20. Real page metadata, an `<h1>`, and no dead nav links
+
+**Context.** The live site still carried the placeholder title "Project
+Foundation", had no `<h1>` (the headline exists only inside the hero
+image), and its "الأخبار"/News and "انضم إلينا"/Join Us links went to `#`.
+
+**Decision.** Title and description are generated per locale from the
+official brand name, hero headline, hero subheadline and brand tagline.
+The same headline is a screen-reader-only `<h1>`, so the hero image now has
+an empty `alt` to avoid announcing it twice. The two nav links are hidden,
+superseding that part of #9, until the pages exist.
+
+## 21. Content, contact messages and delivery are managed in the dashboard
+
+**Context.** The client asked to control the contact form's messages, where
+they are delivered, and the site's texts and images from the Showroom
+dashboard, by the Techno team only.
+
+**Decision.** `src/data/*` stays the original, sourced content. The dashboard
+stores only the edits, by path; `src/lib/site.ts` applies them. Clearing an
+edit brings the original back. `/content-fields.json` tells the dashboard what
+is editable, so a new text in `src/lib/content.ts` appears there by itself.
+
+- The contact form posts to the Showroom API, supersedes the unwired shell of
+  #13, and gains an optional phone field. The three official quick actions
+  choose the message's topic. A WhatsApp link shows only once a number is set.
+- Without `NEXT_PUBLIC_DASHBOARD_API` the site shows the originals and the
+  form's button is disabled.
+- GitHub Pages is static: edits reach it at the next deployment, and the API
+  must be hosted publicly first. If the API is configured but unreachable, the
+  build fails instead of publishing the originals over the edits.

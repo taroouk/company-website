@@ -4,21 +4,23 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import { Container, Text, icons } from "@/components/base";
 import { SectionHeading } from "@/components/layouts/SectionHeading";
-import {
-  projects,
-  projectsHeading,
-  projectsSectionHeading,
-} from "@/data/projects";
 import { cn } from "@/lib/cn";
-import { withBasePath } from "@/lib/basePath";
+import { siteImage } from "@/lib/siteImage";
+import type { SiteContent } from "@/lib/content";
 import type { Locale } from "@/i18n/routing";
 
 // "All" is generic UI chrome (a filter-state word), not PDF business
 // content — same category as the contact form's field labels.
 const allLabel: Record<Locale, string> = { ar: "الكل", en: "All" };
 
-export function Projects({ locale }: { locale: Locale }) {
-  const items = projects[locale];
+export function Projects({
+  locale,
+  content: { projects, images },
+}: {
+  locale: Locale;
+  content: Pick<SiteContent, "projects" | "images">;
+}) {
+  const items = projects.items[locale];
   const isRtl = locale === "ar";
   const trackRef = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(0);
@@ -78,10 +80,10 @@ export function Projects({ locale }: { locale: Locale }) {
       <Container>
         <div className="flex flex-col items-center gap-6">
           <SectionHeading
-            heading={projectsSectionHeading}
+            heading={projects.sectionHeading}
             locale={locale}
             align="center"
-            description={projectsHeading[locale]}
+            description={projects.heading[locale]}
           />
 
           <div className="flex flex-wrap items-center justify-center gap-2">
@@ -153,7 +155,7 @@ export function Projects({ locale }: { locale: Locale }) {
               className="group flex w-[78%] shrink-0 snap-start flex-col overflow-hidden rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-bg-elevated)] transition-[border-color,box-shadow] duration-[var(--duration-base)] hover:border-[var(--color-border-strong)] hover:shadow-[var(--shadow-glow)] md:w-full md:snap-align-none"
             >
               <Image
-                src={withBasePath(project.image)}
+                {...siteImage(images[project.image])}
                 alt={project.title}
                 width={400}
                 height={225}

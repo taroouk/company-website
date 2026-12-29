@@ -4,10 +4,9 @@ import { useState } from "react";
 import Image from "next/image";
 import { Container, buttonVariants, icons } from "@/components/base";
 import { LocaleSwitcher } from "@/components/layouts/LocaleSwitcher";
-import { logos, brandName } from "@/data/brand";
-import { navLinks } from "@/data/navbar";
-import { hero } from "@/data/hero";
+import { logos } from "@/data/brand";
 import { withBasePath } from "@/lib/basePath";
+import type { SiteContent } from "@/lib/content";
 import type { Locale } from "@/i18n/routing";
 
 /**
@@ -17,9 +16,15 @@ import type { Locale } from "@/i18n/routing";
  * Hero subtracts from `100dvh`, so together they fill the first screen with
  * no gap and no overlap. See Hero.tsx.
  */
-export function Navbar({ locale }: { locale: Locale }) {
+export function Navbar({
+  locale,
+  content: { brand, nav, hero },
+}: {
+  locale: Locale;
+  content: Pick<SiteContent, "brand" | "nav" | "hero">;
+}) {
   const [open, setOpen] = useState(false);
-  const links = navLinks[locale];
+  const links = nav[locale];
   // Reuses the Hero's official secondary-CTA copy ("تواصل معنا") rather
   // than inventing separate navbar CTA text — see docs/decisions.md.
   const ctaLabel = hero[locale].secondaryCta;
@@ -29,10 +34,10 @@ export function Navbar({ locale }: { locale: Locale }) {
   return (
     <header className="border-b border-[var(--color-border)] bg-[var(--color-bg)]">
       <Container className="flex h-16 items-center justify-between gap-4 sm:h-[4.5rem] lg:h-20">
-        <a href="#hero" className="shrink-0" aria-label={brandName[locale]}>
+        <a href="#hero" className="shrink-0" aria-label={brand.name[locale]}>
           <Image
             src={withBasePath(logos.full)}
-            alt={brandName[locale]}
+            alt={brand.name[locale]}
             width={244}
             height={203}
             priority

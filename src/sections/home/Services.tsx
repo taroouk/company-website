@@ -6,7 +6,7 @@ import {
   type IconName,
 } from "@/components/base";
 import { SectionHeading } from "@/components/layouts/SectionHeading";
-import { services, servicesHeading, servicesIntro } from "@/data/services";
+import type { SiteContent } from "@/lib/content";
 import type { Locale } from "@/i18n/routing";
 
 // Presentation-only mapping from the data layer's stable ids to icon art.
@@ -17,16 +17,22 @@ const serviceIcons: Record<string, IconName> = {
   "interactive-field-solutions": "presentation",
 };
 
-export function Services({ locale }: { locale: Locale }) {
-  const items = services[locale];
+export function Services({
+  locale,
+  content: { services },
+}: {
+  locale: Locale;
+  content: Pick<SiteContent, "services">;
+}) {
+  const items = services.items[locale];
 
   return (
     <Section id="services">
       <SectionHeading
-        heading={servicesHeading}
+        heading={services.heading}
         locale={locale}
         align="center"
-        description={servicesIntro[locale]}
+        description={services.intro[locale]}
       />
 
       <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

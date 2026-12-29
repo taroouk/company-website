@@ -1,10 +1,6 @@
 import { Section, Text, IconTile, type IconName } from "@/components/base";
 import { SectionHeading } from "@/components/layouts/SectionHeading";
-import {
-  investment,
-  investmentHeading,
-  investmentSectionHeading,
-} from "@/data/investment";
+import type { SiteContent } from "@/lib/content";
 import type { Locale } from "@/i18n/routing";
 
 // Presentation-only: one icon per official bullet, in source order.
@@ -29,18 +25,24 @@ const barHeights = [38, 62, 48, 84, 56, 70];
  * illustrative only, no numbers or labels anywhere on it, so it never
  * implies real performance data.
  */
-export function Investment({ locale }: { locale: Locale }) {
-  const content = investment[locale];
+export function Investment({
+  locale,
+  content: { investment },
+}: {
+  locale: Locale;
+  content: Pick<SiteContent, "investment">;
+}) {
+  const content = investment.text[locale];
 
   return (
     <Section id="investment">
       <div className="grid items-center gap-10 md:grid-cols-2 md:gap-14">
         <div className="flex flex-col gap-6">
           <SectionHeading
-            heading={investmentSectionHeading}
+            heading={investment.sectionHeading}
             locale={locale}
             align="start"
-            description={investmentHeading[locale]}
+            description={investment.heading[locale]}
           />
 
           <Text className="text-[var(--color-fg)]">{content.intro}</Text>

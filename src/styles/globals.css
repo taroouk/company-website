@@ -1,6 +1,9 @@
 @import "tailwindcss";
 @import "./tokens.css";
 
+/* Separate app: keep its class names out of this site's CSS. */
+@source not "../../showroom";
+
 @theme inline {
   --color-background: var(--color-bg);
   --color-foreground: var(--color-fg);

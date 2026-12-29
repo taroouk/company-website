@@ -1,9 +1,10 @@
 import Image from "next/image";
 import { Section, Text } from "@/components/base";
 import { SectionHeading } from "@/components/layouts/SectionHeading";
-import { about, aboutHeading, aboutSectionHeading } from "@/data/about";
-import { brandName, brandTagline, logos } from "@/data/brand";
+import { logos } from "@/data/brand";
 import { withBasePath } from "@/lib/basePath";
+import { siteImage } from "@/lib/siteImage";
+import type { SiteContent } from "@/lib/content";
 import type { Locale } from "@/i18n/routing";
 
 /**
@@ -11,9 +12,15 @@ import type { Locale } from "@/i18n/routing";
  * ~4:3 already) — not the earlier brand-pattern placeholder built from the
  * icon mark, now that a real asset exists for this section.
  */
-export function About({ locale }: { locale: Locale }) {
-  const content = about[locale];
-  const tagline = brandTagline[locale];
+export function About({
+  locale,
+  content: { about, brand, images },
+}: {
+  locale: Locale;
+  content: Pick<SiteContent, "about" | "brand" | "images">;
+}) {
+  const { body } = about.text[locale];
+  const tagline = brand.tagline[locale];
 
   return (
     <Section id="about">
@@ -21,21 +28,21 @@ export function About({ locale }: { locale: Locale }) {
         <div className="flex flex-col gap-6">
           <Image
             src={withBasePath(logos.full)}
-            alt={brandName[locale]}
+            alt={brand.name[locale]}
             width={244}
             height={203}
             className="h-14 w-auto self-start"
           />
 
           <SectionHeading
-            heading={aboutSectionHeading}
+            heading={about.sectionHeading}
             locale={locale}
             align="start"
-            description={aboutHeading[locale]}
+            description={about.heading[locale]}
           />
 
           <Text muted className="max-w-xl leading-[var(--leading-relaxed)]">
-            {content.body}
+            {body}
           </Text>
 
           {tagline && (
@@ -47,8 +54,8 @@ export function About({ locale }: { locale: Locale }) {
 
         <div className="relative aspect-[4/3] w-full overflow-hidden rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-bg-elevated)] shadow-[var(--shadow-glow)]">
           <Image
-            src={withBasePath("/assets/about/about-main.jpg")}
-            alt={aboutHeading[locale]}
+            {...siteImage(images.about)}
+            alt={about.heading[locale]}
             fill
             sizes="(min-width: 768px) 42vw, 90vw"
             className="object-cover"

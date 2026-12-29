@@ -1,7 +1,8 @@
 import Image from "next/image";
 import { Container, Text } from "@/components/base";
-import { logos, brandName, brandTagline } from "@/data/brand";
+import { logos } from "@/data/brand";
 import { withBasePath } from "@/lib/basePath";
+import type { SiteContent } from "@/lib/content";
 import type { Locale } from "@/i18n/routing";
 
 /**
@@ -15,8 +16,14 @@ import type { Locale } from "@/i18n/routing";
  * unsupported newsletter block, or an auto-generated copyright line —
  * see docs/decisions.md #14.
  */
-export function Footer({ locale }: { locale: Locale }) {
-  const tagline = brandTagline[locale];
+export function Footer({
+  locale,
+  content: { brand },
+}: {
+  locale: Locale;
+  content: Pick<SiteContent, "brand">;
+}) {
+  const tagline = brand.tagline[locale];
 
   return (
     <footer className="relative overflow-hidden border-t border-[var(--color-border)] bg-[var(--color-bg-elevated)]">
@@ -24,7 +31,7 @@ export function Footer({ locale }: { locale: Locale }) {
       <Container className="relative flex flex-col items-center gap-5 py-16 text-center sm:py-20">
         <Image
           src={withBasePath(logos.full)}
-          alt={brandName[locale]}
+          alt={brand.name[locale]}
           width={244}
           height={203}
           className="h-14 w-auto"

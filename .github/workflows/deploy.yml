@@ -49,8 +49,12 @@ jobs:
       - name: Remove middleware (incompatible with static export)
         run: rm -f src/proxy.ts
 
+      # Texts and images edited in the dashboard are baked in here, so an edit
+      # reaches this static site at its next deployment.
       - name: Build static export
         run: npm run build:pages
+        env:
+          NEXT_PUBLIC_DASHBOARD_API: ${{ vars.DASHBOARD_API }}
 
       - name: Configure Pages
         uses: actions/configure-pages@v5

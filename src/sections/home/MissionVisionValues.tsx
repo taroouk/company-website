@@ -1,9 +1,6 @@
 import { Section, Card, Text, IconTile } from "@/components/base";
 import { SectionHeading } from "@/components/layouts/SectionHeading";
-import {
-  missionVisionValues,
-  missionVisionValuesHeading,
-} from "@/data/missionVisionValues";
+import type { SiteContent } from "@/lib/content";
 import type { Locale } from "@/i18n/routing";
 
 /**
@@ -15,8 +12,14 @@ import type { Locale } from "@/i18n/routing";
  * Mission, because the PDF's own heading already frames it as one of the
  * four, not as elaboration on another.
  */
-export function MissionVisionValues({ locale }: { locale: Locale }) {
-  const content = missionVisionValues[locale];
+export function MissionVisionValues({
+  locale,
+  content: { pillars: section },
+}: {
+  locale: Locale;
+  content: Pick<SiteContent, "pillars">;
+}) {
+  const content = section.text[locale];
 
   const pillars = [
     {
@@ -48,7 +51,7 @@ export function MissionVisionValues({ locale }: { locale: Locale }) {
   return (
     <Section id="mission-vision-values">
       <SectionHeading
-        heading={missionVisionValuesHeading}
+        heading={section.heading}
         locale={locale}
         align="center"
       />

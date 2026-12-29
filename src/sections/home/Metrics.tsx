@@ -1,6 +1,6 @@
 import { Container, IconTile, type IconName } from "@/components/base";
-import { metrics, metricsHeading } from "@/data/metrics";
 import { cn } from "@/lib/cn";
+import type { SiteContent } from "@/lib/content";
 import type { Locale } from "@/i18n/routing";
 
 // Presentation-only mapping from the data layer's stable ids to icon art.
@@ -21,8 +21,14 @@ const metricIcons: Record<string, IconName> = {
  * The reference gives this strip no visible heading, so the official PDF
  * heading stays `sr-only` for structure/a11y rather than being dropped.
  */
-export function Metrics({ locale }: { locale: Locale }) {
-  const items = metrics[locale];
+export function Metrics({
+  locale,
+  content: { metrics },
+}: {
+  locale: Locale;
+  content: Pick<SiteContent, "metrics">;
+}) {
+  const items = metrics.items[locale];
 
   return (
     <section
@@ -30,7 +36,7 @@ export function Metrics({ locale }: { locale: Locale }) {
       className="pt-14 pb-14 sm:pt-16 sm:pb-20 lg:pt-20 lg:pb-24"
     >
       <Container>
-        <h2 className="sr-only">{metricsHeading[locale]}</h2>
+        <h2 className="sr-only">{metrics.heading[locale]}</h2>
         <div className="grid grid-cols-2 gap-y-6 border-t border-[var(--color-border)] pt-8 sm:pt-9 lg:grid-cols-4 lg:gap-y-0">
           {items.map((metric, i) => (
             <div

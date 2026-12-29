@@ -1,14 +1,16 @@
 import Image from "next/image";
 import { buttonVariants } from "@/components/base";
-import { hero } from "@/data/hero";
-import { withBasePath } from "@/lib/basePath";
+import { siteImage } from "@/lib/siteImage";
+import type { SiteContent } from "@/lib/content";
 import type { Locale } from "@/i18n/routing";
 
 /**
  * `hero-main.jpg` already carries the Hero headline, tagline and service
  * icon row baked into its pixels. Per direction, the image is shown
  * essentially as-is — full-bleed, sharp, unblurred, no scrim — and no HTML
- * headline/paragraph duplicates that text. The only overlay is the two
+ * headline/paragraph visibly duplicates that text; a screen-reader-only
+ * `<h1>` carries it instead, so the image itself has an empty `alt` (see
+ * docs/decisions.md #20). The only visible overlay is the two
  * official CTA buttons, positioned in the image's lower-left "empty"
  * street/reflection band, just beneath its own text/icon block.
  *
@@ -28,17 +30,26 @@ import type { Locale } from "@/i18n/routing";
  * opposite crop from the previous pass, which anchored right to isolate
  * the tower — see docs/decisions.md #1 for the full history.
  */
-export function Hero({ locale }: { locale: Locale }) {
-  const content = hero[locale];
+export function Hero({
+  locale,
+  content: { brand, hero, images },
+}: {
+  locale: Locale;
+  content: Pick<SiteContent, "brand" | "hero" | "images">;
+}) {
+  const text = hero[locale];
 
   return (
     <section
       id="hero"
       className="relative h-[calc(100dvh-4rem)] min-h-[420px] overflow-hidden sm:h-[calc(100dvh-4.5rem)] lg:h-[calc(100dvh-5rem)]"
     >
+      <h1 className="sr-only">
+        {[brand.name[locale], text.headline].filter(Boolean).join(" — ")}
+      </h1>
       <Image
-        src={withBasePath("/assets/hero/hero-main.jpg")}
-        alt={content.headline ?? ""}
+        {...siteImage(images.hero)}
+        alt=""
         fill
         priority
         sizes="100vw"
@@ -48,10 +59,10 @@ export function Hero({ locale }: { locale: Locale }) {
       <div className="absolute inset-x-0 bottom-[9%] px-5 sm:bottom-[10%] sm:px-8 lg:bottom-[12%] lg:px-14">
         <div className="flex flex-wrap items-center gap-3">
           <a href="#contact" className={buttonVariants("secondary", "lg")}>
-            {content.secondaryCta}
+            {text.secondaryCta}
           </a>
           <a href="#services" className={buttonVariants("primary", "lg")}>
-            {content.primaryCta}
+            {text.primaryCta}
           </a>
         </div>
       </div>

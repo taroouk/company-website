@@ -27,8 +27,9 @@ menu, its labels, or its order.
   الرئيسية (Home), من نحن (About Us), خدماتنا (Our Services), مشاريعنا
   (Our Projects), بوابة الاستثمار (Investment Portal), الأخبار (News),
   انضم إلينا (Join Us). "News" and "Join Us" have no corresponding section
-  on this one-page build (no News/Careers page exists), so they link to
-  `#` rather than a fabricated destination — see `src/data/navbar.ts`.
+  on this one-page build (no News/Careers page exists), so they
+  are hidden until those pages exist — see `src/data/navbar.ts` and
+  `decisions.md` #20.
 - **Assets:** `logo-full.png` (see `assets.md`).
 - **Required UI elements:** logo, nav links, language switcher (EN/AR — the
   project already has locale routing for this), mobile menu toggle.
