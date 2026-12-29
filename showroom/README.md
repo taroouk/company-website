@@ -59,8 +59,8 @@ dashboard reads what is editable from the website's `/content-fields.json`.
   <http://localhost:3100>), and the website's `NEXT_PUBLIC_DASHBOARD_API` is
   this API's address.
 - New messages are emailed only when `SMTP_URL` and `MAIL_FROM` are set.
-- `npm start` creates no accounts. For a new deployment, insert the
-  `is_platform` dealership and its first admin yourself.
+- `npm start` creates no accounts. For a new deployment, run
+  `create-admin` (see [docs/deployment.md](docs/deployment.md)).
 
 The first start also adds 154 sample cars (148 in stock, 6 sold), all with VINs
 starting with `TEST`, from `apps/api/scripts/sampleInventory.ts`. It does nothing
@@ -69,6 +69,8 @@ once the catalogue holds any model.
 To open it from a phone or tablet on the same Wi-Fi, run `npm run dev:lan`
 instead and use the "Network" address it prints. Everyone on that network can
 then reach the sign-in page over plain HTTP, so use it on trusted networks only.
+
+Hosting it: [docs/deployment.md](docs/deployment.md).
 
 ## Layout
 
