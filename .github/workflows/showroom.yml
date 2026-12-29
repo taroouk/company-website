@@ -1,0 +1,31 @@
+name: Showroom checks
+
+on:
+  push:
+    branches: [main]
+    paths: ["showroom/**", ".github/workflows/showroom.yml"]
+  pull_request:
+    paths: ["showroom/**", ".github/workflows/showroom.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: showroom
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: showroom/package-lock.json
+      - run: npm ci
+      - run: npm run format:check
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
