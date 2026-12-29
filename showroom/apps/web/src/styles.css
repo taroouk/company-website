@@ -1,0 +1,79 @@
+@import "tailwindcss";
+@import "@fontsource/ibm-plex-sans-arabic/400.css";
+@import "@fontsource/ibm-plex-sans-arabic/500.css";
+@import "@fontsource/ibm-plex-sans-arabic/600.css";
+
+@theme {
+  --font-sans: "IBM Plex Sans Arabic", system-ui, sans-serif;
+
+  /* Customer-facing screens, from the reference mockups. */
+  --color-screen: #07101f;
+  --color-panel: #12233a;
+  --color-panel-line: #35506e;
+  --color-electric: #55c8f5;
+}
+
+:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+dialog::backdrop {
+  background: rgb(0 0 0 / 0.45);
+}
+
+/* Screens are read from a distance: everything scales with the display.
+   1rem is 16px on the mockups' 1344x756 canvas. */
+html:has([data-screen]) {
+  font-size: clamp(14px, min(1.19vw, 1.76vh), 48px);
+}
+@media (orientation: portrait) {
+  html:has([data-screen]) {
+    font-size: clamp(12px, min(2vw, 1.05vh), 48px);
+  }
+}
+
+.screen-bg {
+  background: radial-gradient(
+    circle at 50% 0,
+    #17304f,
+    var(--color-screen) 65%
+  );
+}
+
+/* Bright corners on each section, from the mockups. */
+.screen-card {
+  position: relative;
+  border: 1px solid var(--color-panel-line);
+}
+.screen-card::before {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border: 3px solid #a9bfd6;
+  border-radius: inherit;
+  pointer-events: none;
+  mask:
+    linear-gradient(#000 0 0) 0 0 / 5rem 3.5rem no-repeat,
+    linear-gradient(#000 0 0) 100% 0 / 5rem 3.5rem no-repeat,
+    linear-gradient(#000 0 0) 0 100% / 5rem 3.5rem no-repeat,
+    linear-gradient(#000 0 0) 100% 100% / 5rem 3.5rem no-repeat;
+}
+
+.ticker {
+  animation: ticker linear infinite;
+  --ticker-end: -50%;
+}
+[dir="rtl"] .ticker {
+  --ticker-end: 50%;
+}
+@keyframes ticker {
+  to {
+    transform: translateX(var(--ticker-end));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ticker {
+    animation: none;
+  }
+}
