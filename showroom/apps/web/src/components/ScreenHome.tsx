@@ -452,7 +452,8 @@ export function ScreenHome({
             <LanguageButton className={`${box} px-3`} />
           </div>
           <p>
-            {t("totalStock")}: {stock.total} <SampleTag className="ms-2" />
+            {t("totalStock")}: {stock.total}{" "}
+            {stock.hasSamples && <SampleTag className="ms-2" />}
           </p>
         </div>
       </header>
