@@ -51,6 +51,10 @@ export async function generateMetadata({
   };
 }
 
+// Any other first segment, such as /robots.txt, is simply not found. Without
+// this the page renders with it as the language and crashes.
+export const dynamicParams = false;
+
 export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));
 }
