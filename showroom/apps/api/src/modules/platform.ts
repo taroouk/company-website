@@ -22,16 +22,16 @@ const count = (table: string, where = "true") =>
      WHERE x.dealership_id = d.id AND ${where})`;
 const owner = (column: string) =>
   `(SELECT ${column} FROM users u
-     WHERE u.dealership_id = d.id AND u.role = 'admin'
+     WHERE u.dealership_id = d.id AND u.role = 'admin' AND u.deleted_at IS NULL
      ORDER BY u.created_at, u.id LIMIT 1)`;
 
 const dealershipSelect = `SELECT d.id, d.name_ar AS "nameAr",
     d.name_en AS "nameEn", d.contact_phone AS phone, d.status,
     d.created_at AS "createdAt",
     ${owner("full_name")} AS "ownerName", ${owner("email")} AS "ownerEmail",
-    ${count("branches")} AS branches, ${count("users")} AS users,
+    ${count("branches", "x.deleted_at IS NULL")} AS branches, ${count("users", "x.deleted_at IS NULL")} AS users,
     ${count("vehicles", "x.status <> 'sold'")} AS cars,
-    ${count("devices")} AS screens, ${count("leads")} AS customers
+    ${count("devices", "x.is_active AND x.token_hash IS NOT NULL")} AS screens, ${count("leads")} AS customers
   FROM dealerships d`;
 
 const listSchema = pageSchema.extend({
@@ -61,12 +61,15 @@ export function platformRoutes(db: Db) {
           'suspended', count(*) FILTER (WHERE status = 'suspended'))
             AS dealerships,
         (SELECT count(*)::int FROM branches b JOIN dealerships p
-            ON p.id = b.dealership_id AND NOT p.is_platform) AS branches,
+            ON p.id = b.dealership_id AND NOT p.is_platform
+          WHERE b.deleted_at IS NULL) AS branches,
         (SELECT count(*)::int FROM vehicles WHERE status <> 'sold') AS cars,
-        (SELECT count(*)::int FROM devices) AS screens,
+        -- A screen counts once it is linked, not while waiting for its code.
+        (SELECT count(*)::int FROM devices
+          WHERE is_active AND token_hash IS NOT NULL) AS screens,
         (SELECT count(*)::int FROM devices
           WHERE last_seen_at > now() - interval '1 minute'
-            AND token_hash IS NOT NULL) AS "screensOnline",
+            AND is_active AND token_hash IS NOT NULL) AS "screensOnline",
         (SELECT count(*)::int FROM leads) AS customers,
         (SELECT count(*)::int FROM leads
           WHERE created_at > now() - interval '7 days') AS "customersThisWeek",
@@ -157,7 +160,8 @@ export function platformRoutes(db: Db) {
               u.is_active AS "isActive", b.name_ar AS "branchNameAr",
               b.name_en AS "branchNameEn"
          FROM users u LEFT JOIN branches b ON b.id = u.branch_id
-        WHERE u.dealership_id = $1 ORDER BY u.created_at, u.id`,
+        WHERE u.dealership_id = $1 AND u.deleted_at IS NULL
+        ORDER BY u.created_at, u.id`,
       [id],
     );
     res.json(rows);
@@ -176,7 +180,7 @@ export function platformRoutes(db: Db) {
       await transaction(db, async (client) => {
         const { rowCount } = await client.query(
           `UPDATE users SET password_hash = $3
-          WHERE id = $1 AND dealership_id = $2`,
+          WHERE id = $1 AND dealership_id = $2 AND deleted_at IS NULL`,
           [userId, id, passwordHash],
         );
         if (!rowCount) throw notFound("User");

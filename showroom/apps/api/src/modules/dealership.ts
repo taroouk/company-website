@@ -52,7 +52,8 @@ export function dealershipRoutes(db: Db) {
   router.get("/setup", allow("admin"), async (req, res) => {
     const { rows } = await db.query<SetupProgress>(
       `SELECT
-         (SELECT count(*)::int FROM branches WHERE dealership_id = d.id) AS branches,
+         (SELECT count(*)::int FROM branches
+           WHERE dealership_id = d.id AND deleted_at IS NULL) AS branches,
          (SELECT count(*)::int FROM users
            WHERE dealership_id = d.id AND role <> 'admin') AS staff,
          (SELECT count(*)::int FROM vehicles WHERE dealership_id = d.id) AS cars,
@@ -123,7 +124,7 @@ export function branchRoutes(db: Db) {
     const isAdmin = actor.kind === "user" && actor.role === "admin";
     const { rows } = await db.query<Branch>(
       `SELECT ${branchColumns} FROM branches
-        WHERE dealership_id = $1 AND (is_active OR $2)
+        WHERE dealership_id = $1 AND deleted_at IS NULL AND (is_active OR $2)
         ORDER BY created_at, id`,
       [actor.dealershipId, isAdmin],
     );
@@ -153,12 +154,57 @@ export function branchRoutes(db: Db) {
       3,
     );
     const { rows } = await db.query<Branch>(
-      `UPDATE branches SET ${set} WHERE id = $1 AND dealership_id = $2
+      `UPDATE branches SET ${set}
+        WHERE id = $1 AND dealership_id = $2 AND deleted_at IS NULL
        RETURNING ${branchColumns}`,
       [id, actorOf(req).dealershipId, ...values],
     );
     if (!rows[0]) throw notFound("Branch");
     res.json(rows[0]);
+  });
+
+  router.delete("/:id", allow("admin"), async (req, res) => {
+    const id = z.uuid().parse(req.params.id);
+    const { dealershipId } = actorOf(req);
+    await transaction(db, async (client) => {
+      // Locking them all stops two deletions from removing the last two.
+      const { rows } = await client.query<{ id: string }>(
+        `SELECT id FROM branches
+          WHERE dealership_id = $1 AND deleted_at IS NULL FOR UPDATE`,
+        [dealershipId],
+      );
+      if (!rows.some((branch) => branch.id === id)) throw notFound("Branch");
+      if (rows.length === 1) {
+        throw new ApiError(
+          409,
+          "last_branch",
+          "A showroom needs at least one branch",
+        );
+      }
+      const used = await client.query<{ used: boolean }>(
+        `SELECT EXISTS (SELECT 1 FROM vehicles
+                         WHERE branch_id = $1 AND status <> 'sold')
+             OR EXISTS (SELECT 1 FROM users
+                         WHERE branch_id = $1 AND deleted_at IS NULL)
+             OR EXISTS (SELECT 1 FROM leads
+                         WHERE branch_id = $1 AND status <> 'closed') AS used`,
+        [id],
+      );
+      if (used.rows[0]!.used) {
+        throw new ApiError(
+          409,
+          "branch_in_use",
+          "Move its cars and staff and close its customers first",
+        );
+      }
+      await client.query("DELETE FROM devices WHERE branch_id = $1", [id]);
+      await client.query(
+        `UPDATE branches SET deleted_at = now(), is_active = false
+          WHERE id = $1`,
+        [id],
+      );
+    });
+    res.status(204).end();
   });
 
   return router;

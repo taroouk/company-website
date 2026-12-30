@@ -11,6 +11,7 @@ const customer = {
   budget: "1m_2m",
   timing: "this_week",
   trimId: null,
+  category: "sedan",
 };
 
 let dealer: Dealer;
@@ -148,5 +149,53 @@ describe("following customers up", () => {
     for (const assignedTo of [dealer.reception.id, left, elsewhere]) {
       await patch(dealer.admin.token, id, { assignedTo }).expect(400);
     }
+  });
+});
+
+describe("what the customer asked for", () => {
+  const add = (token: string, body = {}) =>
+    request(app)
+      .post("/api/v1/leads")
+      .set(bearer(token))
+      .send({ ...customer, ...body });
+  const first = async () => (await get(dealer.admin.token)).body.data[0];
+
+  it("keeps the type of car and the down payment", async () => {
+    await register({ category: "suv", downPayment: 250_000 }).expect(201);
+    expect(await first()).toMatchObject({
+      category: "suv",
+      downPayment: 250_000,
+    });
+  });
+
+  it("needs a car or a type of car", async () => {
+    const res = await register({ category: null }).expect(400);
+    expect(res.body.error.fields).toHaveProperty("category");
+  });
+
+  it("lets reception add one, to its own branch only", async () => {
+    const other = await addBranch();
+    const res = await add(dealer.reception.token, { branchId: other });
+    expect(res.status).toBe(201);
+    expect((await first()).branchId).toBe(dealer.branchId);
+    expect(res.body.salesperson).toBe("sales");
+  });
+
+  it("lets an admin choose the branch and salesperson, if they match", async () => {
+    const branchId = await addBranch();
+    const assignedTo = await addSales("there", branchId);
+    await add(dealer.admin.token, {
+      branchId: dealer.branchId,
+      assignedTo,
+    }).expect(400);
+    const res = await add(dealer.admin.token, { branchId, assignedTo });
+    expect(res.body.salesperson).toBe("there");
+    await add(dealer.admin.token).expect(400);
+  });
+
+  it("ignores a screen asking for a salesperson", async () => {
+    const chosen = await addSales("chosen", await addBranch());
+    const res = await register({ assignedTo: chosen }).expect(201);
+    expect(res.body.salesperson).toBe("sales");
   });
 });

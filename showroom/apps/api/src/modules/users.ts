@@ -53,12 +53,14 @@ export function userRoutes(db: Db) {
     const { dealershipId } = actorOf(req);
     const [list, count] = await Promise.all([
       db.query<User>(
-        `SELECT ${userColumns} FROM users WHERE dealership_id = $1
+        `SELECT ${userColumns} FROM users
+          WHERE dealership_id = $1 AND deleted_at IS NULL
           ORDER BY full_name, id LIMIT $2 OFFSET $3`,
         [dealershipId, pageSize, (page - 1) * pageSize],
       ),
       db.query<{ total: number }>(
-        "SELECT count(*)::int AS total FROM users WHERE dealership_id = $1",
+        `SELECT count(*)::int AS total FROM users
+          WHERE dealership_id = $1 AND deleted_at IS NULL`,
         [dealershipId],
       ),
     ]);
@@ -134,7 +136,8 @@ export function userRoutes(db: Db) {
     );
     const user = await transaction(db, async (client) => {
       const { rows } = await client.query<User>(
-        `UPDATE users SET ${set} WHERE id = $1 AND dealership_id = $2
+        `UPDATE users SET ${set}
+          WHERE id = $1 AND dealership_id = $2 AND deleted_at IS NULL
          RETURNING ${userColumns}`,
         [id, actor.dealershipId, ...values],
       );
@@ -148,6 +151,39 @@ export function userRoutes(db: Db) {
     });
     if (!user) throw notFound("User");
     res.json(user);
+  });
+
+  router.delete("/:id", async (req, res) => {
+    const id = z.uuid().parse(req.params.id);
+    const actor = actorOf(req);
+    // Also means an account always keeps at least one admin.
+    if (id === actor.id) {
+      throw new ApiError(
+        409,
+        "own_account",
+        "You cannot delete your own account",
+      );
+    }
+    await transaction(db, async (client) => {
+      // The address is given up, so it can be used for a new account.
+      const { rowCount } = await client.query(
+        `UPDATE users SET deleted_at = now(), is_active = false,
+                          email = id || '@deleted.invalid'
+          WHERE id = $1 AND dealership_id = $2 AND deleted_at IS NULL`,
+        [id, actor.dealershipId],
+      );
+      if (!rowCount) throw notFound("User");
+      await client.query(
+        "UPDATE refresh_tokens SET revoked_at = now() WHERE user_id = $1 AND revoked_at IS NULL",
+        [id],
+      );
+      // Customers still waiting go back to be given to someone else.
+      await client.query(
+        "UPDATE leads SET assigned_to = NULL WHERE assigned_to = $1 AND status <> 'closed'",
+        [id],
+      );
+    });
+    res.status(204).end();
   });
 
   return router;

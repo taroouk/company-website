@@ -72,7 +72,11 @@ const vehicleSelect = `v.id, ${Object.entries(vehicleColumns)
       : `v.${column} AS "${key}"`,
   )
   .join(", ")},
-  t.make, t.model, t.name AS "trimName", t.year, t.category`;
+  t.make, t.model, t.name AS "trimName", t.year, t.category,
+  (SELECT name_ar FROM branches WHERE branches.id = v.branch_id) AS "branchNameAr",
+  (SELECT name_en FROM branches WHERE branches.id = v.branch_id) AS "branchNameEn",
+  ARRAY(SELECT p.id FROM vehicle_photos p WHERE p.vehicle_id = v.id
+         ORDER BY p.created_at, p.id) AS "photoIds"`;
 const vehicleFrom = "vehicles v JOIN trims t ON t.id = v.trim_id";
 
 /** Column names come from the fixed maps above, never from the request. */
@@ -323,6 +327,12 @@ export function inventoryRoutes(db: Db) {
                 AS "financePriceFrom",
               array_agg(DISTINCT v.exterior_color_id) AS "colorIds",
               array_agg(v.branch_id) AS "branchIds",
+              ARRAY(SELECT p.id FROM vehicle_photos p
+                      JOIN vehicles pv ON pv.id = p.vehicle_id
+                      JOIN branches pb ON pb.id = pv.branch_id AND pb.is_active
+                     WHERE pv.trim_id = t.id AND pv.condition = v.condition
+                       AND pv.status = 'available'
+                     ORDER BY p.created_at, p.id LIMIT 8) AS "photoIds",
               bool_or(${isSample}) AS "isSample"
          FROM ${vehicleFrom} JOIN branches b ON b.id = v.branch_id
         WHERE v.dealership_id = $1 AND v.status = 'available' AND b.is_active

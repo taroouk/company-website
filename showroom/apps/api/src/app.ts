@@ -13,6 +13,7 @@ import {
   dealershipRoutes,
   logoRoutes,
 } from "./modules/dealership.ts";
+import { createEvents } from "./modules/events.ts";
 import { deviceRoutes, pairingRoute } from "./modules/devices.ts";
 import {
   catalogRoutes,
@@ -21,6 +22,7 @@ import {
 } from "./modules/inventory.ts";
 import { importRoutes } from "./modules/import.ts";
 import { leadRoutes } from "./modules/leads.ts";
+import { photoRoutes, vehiclePhotoRoutes } from "./modules/photos.ts";
 import { platformRoutes } from "./modules/platform.ts";
 import { userRoutes } from "./modules/users.ts";
 import { publicWebsiteRoutes, websiteRoutes } from "./modules/website.ts";
@@ -40,6 +42,10 @@ export function createApp(
 
   const api = express.Router();
   const authenticated = authenticate(db, config.JWT_SECRET);
+  const events = createEvents();
+  app.locals.closeEvents = events.close;
+  // Before the routes; the sender is read once the response is out.
+  api.use(events.watch);
 
   api.get("/health", async (_req, res) => {
     await db.query("SELECT 1");
@@ -48,16 +54,19 @@ export function createApp(
   api.use("/auth", authRoutes(db, config, authenticated));
   api.use("/devices", pairingRoute(db));
   api.use("/logos", logoRoutes(db));
+  api.use("/photos", photoRoutes(db));
   api.use("/website", publicWebsiteRoutes(db, notify));
 
   // Everything registered below requires a signed-in user or paired device.
   api.use(authenticated);
+  api.use("/events", events.routes);
   api.use("/dealership", dealershipRoutes(db));
   api.use("/branches", branchRoutes(db));
   api.use("/users", userRoutes(db));
   api.use("/devices", deviceRoutes(db));
   api.use("/catalog", catalogRoutes(db));
   api.use("/vehicles/import", importRoutes(db));
+  api.use("/vehicles/:id/photos", vehiclePhotoRoutes(db));
   api.use("/vehicles", vehicleRoutes(db));
   api.use("/platform", platformRoutes(db));
   api.use("/inventory", inventoryRoutes(db));

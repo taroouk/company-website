@@ -8,6 +8,8 @@ export type CarCategory = (typeof carCategories)[number];
 export const carConditions = ["new", "used"] as const;
 export type CarCondition = (typeof carConditions)[number];
 
+export const maxVehiclePhotos = 8;
+
 export const vehicleStatuses = [
   "available",
   "reserved",
@@ -90,6 +92,10 @@ export interface Vehicle extends VehicleInput {
   trimName: string;
   year: number;
   category: CarCategory;
+  photoIds: string[];
+  /** Sent with the car, as its branch may have been deleted since. */
+  branchNameAr: string;
+  branchNameEn: string;
 }
 
 export interface StatusChange {
@@ -120,6 +126,8 @@ export interface CatalogueCar extends Omit<Trim, "id"> {
   /** The instalment price where there is one, else the cash price. */
   financePriceFrom: number;
   colorIds: number[];
+  /** Photos of the available cars in this group. */
+  photoIds: string[];
   /** Number of cars at each branch, by branch id. */
   branches: Record<string, number>;
   isSample: boolean;
