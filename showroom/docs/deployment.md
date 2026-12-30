@@ -80,6 +80,12 @@ server {
 
 Rate limits are counted in memory, so run one API process.
 
+Run the API as **one process**. Open pages hold a stream to `/api/v1/events`
+that tells them something changed, and the API keeps those streams in memory: a
+second process would not tell the pages connected to the first. The stream asks
+nginx not to buffer it and sends a line every 25 seconds, so the default proxy
+timeouts are enough.
+
 ## Company website
 
 Set the GitHub repository variable `DASHBOARD_API` to the API's public address,

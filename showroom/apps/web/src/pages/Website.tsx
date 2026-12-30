@@ -6,6 +6,7 @@ import {
   PageHeader,
   TextField,
   useSubmit,
+  UploadButton,
 } from "../components/ui";
 import { api, RequestError } from "../lib/api";
 import { useI18n, type Key } from "../lib/i18n";
@@ -115,24 +116,16 @@ function ImageField({
       <img
         src={edit ?? field.ar}
         alt=""
-        className="aspect-video w-full rounded-md border border-neutral-200 object-cover"
+        className="aspect-video w-full rounded-md border border-line object-cover"
       />
       <div className="flex flex-wrap items-center gap-2">
-        <label className="inline-flex min-h-10 cursor-pointer items-center rounded-md border border-neutral-300 px-4 text-sm font-medium focus-within:outline-2 hover:bg-neutral-100">
-          {t(busy ? "loading" : "changeImage")}
-          <input
-            type="file"
-            accept="image/png,image/jpeg,image/webp"
-            aria-label={`${t("changeImage")}: ${label}`}
-            disabled={busy}
-            className="sr-only"
-            onChange={(event) => {
-              const file = event.target.files?.[0];
-              event.target.value = "";
-              if (file) void change(file);
-            }}
-          />
-        </label>
+        <UploadButton
+          label={t(busy ? "loading" : "changeImage")}
+          accept="image/png,image/jpeg,image/webp"
+          aria-label={`${t("changeImage")}: ${label}`}
+          disabled={busy}
+          onFiles={([file]) => void change(file!)}
+        />
         {edit && (
           <Button
             variant="secondary"
@@ -173,7 +166,7 @@ export function Website() {
     return (
       <>
         <PageHeader title={t("website")} />
-        <p className="text-neutral-600">{t("loading")}</p>
+        <p className="text-muted">{t("loading")}</p>
       </>
     );
   }
@@ -197,27 +190,22 @@ export function Website() {
   return (
     <>
       <PageHeader title={t("website")} />
-      <p className="mb-5 text-neutral-600">{t("websiteHint")}</p>
+      <p className="mb-5 text-muted">{t("websiteHint")}</p>
       <div className="grid max-w-4xl gap-3">
         {sections.map((name) => {
           const items = fields.filter((field) => sectionOf(field) === name);
           return (
-            <details
-              key={name}
-              className="rounded-lg border border-neutral-200 p-4"
-            >
+            <details key={name} className="card p-4">
               <summary className="cursor-pointer font-semibold">
                 {t(`content_${name}` as Key) ?? name}
               </summary>
               <div className="mt-5 grid gap-5">
                 {name === "hero" && (
-                  <p className="text-sm text-neutral-600">
-                    {t("content_hero_hint")}
-                  </p>
+                  <p className="text-sm text-muted">{t("content_hero_hint")}</p>
                 )}
                 {name === "images" ? (
                   <>
-                    <p className="text-sm text-neutral-600">{t("imageHint")}</p>
+                    <p className="text-sm text-muted">{t("imageHint")}</p>
                     <div className="grid gap-6 sm:grid-cols-2">
                       {items.map((field) => (
                         <ImageField

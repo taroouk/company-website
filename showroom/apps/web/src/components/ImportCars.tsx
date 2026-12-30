@@ -9,7 +9,7 @@ import { useState } from "react";
 import { api, RequestError } from "../lib/api";
 import { parseCsv, readText } from "../lib/csv";
 import { useI18n } from "../lib/i18n";
-import { Button, Dialog, ErrorNote } from "./ui";
+import { Button, Dialog, ErrorNote, UploadButton } from "./ui";
 
 export function ImportCars({
   branches,
@@ -88,21 +88,12 @@ export function ImportCars({
         <Button variant="secondary" onClick={template}>
           {t("downloadTemplate")}
         </Button>
-        <label className="grid gap-1.5 font-medium">
-          {t("chooseSheet")}
-          <input
-            type="file"
-            accept=".csv,text/csv"
-            disabled={busy}
-            onChange={(event) => {
-              const file = event.target.files?.[0];
-              // Cleared, so the same file can be chosen again once fixed.
-              event.target.value = "";
-              if (file) void upload(file);
-            }}
-            className="min-h-11 rounded-md border border-neutral-300 p-2 font-normal"
-          />
-        </label>
+        <UploadButton
+          label={t("chooseSheet")}
+          accept=".csv,text/csv"
+          disabled={busy}
+          onFiles={([file]) => void upload(file!)}
+        />
         {busy && <p>{t("loading")}</p>}
         {problem && <ErrorNote>{errorText(problem)}</ErrorNote>}
         {result && !result.problems.length && (

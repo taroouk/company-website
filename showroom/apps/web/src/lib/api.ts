@@ -69,7 +69,7 @@ export function refreshSession(): Promise<Session | null> {
 }
 
 export async function api<T>(
-  method: "GET" | "POST" | "PATCH",
+  method: "GET" | "POST" | "PATCH" | "DELETE",
   path: string,
   body?: unknown,
 ): Promise<T> {
@@ -91,3 +91,15 @@ export const deviceApi = async <T>(
   token: string | null,
   body?: unknown,
 ) => read<T>(await send(method, path, body, token));
+
+/** The open stream of changes, signed in like any request. */
+export async function openEvents(signal: AbortSignal, deviceToken?: string) {
+  const open = () =>
+    fetch("/api/v1/events", {
+      signal,
+      headers: { Authorization: `Bearer ${deviceToken ?? accessToken}` },
+    });
+  const res = await open();
+  if (res.status !== 401 || deviceToken) return res;
+  return (await refreshSession()) ? open() : res;
+}

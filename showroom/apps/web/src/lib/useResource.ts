@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, RequestError } from "./api";
+import { useLive } from "./live";
 
 /** Loads a GET endpoint, and reloads on demand after a change. */
 export function useResource<T>(path: string) {
@@ -27,6 +28,7 @@ export function useResource<T>(path: string) {
   }, [path, version]);
 
   const reload = useCallback(() => setVersion((v) => v + 1), []);
+  useLive(reload);
   const isCurrent = state.path === path;
   return {
     data: isCurrent ? state.data : undefined,

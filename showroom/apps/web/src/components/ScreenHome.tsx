@@ -11,10 +11,16 @@ import {
   type ScreenOffers,
   type ScreenSection,
 } from "@showroom/shared";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { demoOffers } from "../lib/demoContent";
 import { useI18n } from "../lib/i18n";
-import { box, SampleTag, screenSectionViews } from "./ScreenSections";
+import { Icon } from "./Icon";
+import {
+  box,
+  SampleTag,
+  screenSectionViews,
+  useScreenData,
+} from "./ScreenSections";
 import { LanguageButton } from "./ui";
 
 // Section headings appear in both languages at once, as in the mockups.
@@ -69,39 +75,6 @@ const sectionText = {
   },
 } as const;
 
-const iconPaths: Record<ScreenSection | "pin", string> = {
-  cars: "M5 11l1.6-4.4A2 2 0 0 1 8.5 5.3h7a2 2 0 0 1 1.9 1.3L19 11m-14 0h14m-14 0a2 2 0 0 0-2 2v4h18v-4a2 2 0 0 0-2-2M5 17v2m14-2v2M7 14h.01M17 14h.01",
-  finance:
-    "M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01",
-  reception:
-    "M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21v-2a5 5 0 0 1 5-5h6a5 5 0 0 1 5 5v2",
-  offers: "M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9-9-9zM7.5 7.5h.01M10 14l4-4",
-  pin: "M12 21s7-6.2 7-11.5a7 7 0 1 0-14 0C5 14.8 12 21 12 21zM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z",
-};
-
-function Icon({
-  name,
-  className,
-}: {
-  name: keyof typeof iconPaths;
-  className: string;
-}) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.6"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      className={className}
-    >
-      <path d={iconPaths[name]} />
-    </svg>
-  );
-}
-
 const carShapes = {
   suv: "M6 34v-9q1-4 8-5l10-10q2-2 6-2h30q5 0 8 4l7 9 9 2q4 1 4 5v6z",
   sedan: "M4 34v-6q1-4 9-5l14-8q4-3 9-3h15q6 0 11 5l7 6 13 2q6 1 6 5v4z",
@@ -138,8 +111,14 @@ const longestPeriod = 84;
 
 const branchShapes = ["suv", "sedan", "coupe"] as const;
 
-function CarsPreview({ stock }: PreviewProps) {
+function CarsPreview({ stock, token }: PreviewProps) {
   const { t, lang, localName } = useI18n();
+  const cars = useScreenData<CatalogueCar[]>(
+    token,
+    "/inventory/catalogue",
+    stock,
+  );
+  const pictured = (cars.data ?? []).filter((c) => c.photoIds[0]).slice(0, 3);
   const branches = stock.byBranch.filter((branch) => branch.count > 0);
   return (
     <>
@@ -147,21 +126,38 @@ function CarsPreview({ stock }: PreviewProps) {
         {carCategories.map((category) => (
           <li
             key={category}
-            className="rounded-md border border-panel-line py-1.5"
+            className="rounded-lg border border-white/10 bg-white/5 py-1.5"
           >
             {t(`category_${category}`)}: {stock.byCategory[category]}
           </li>
         ))}
       </ul>
-      <ul className="grid grid-cols-3 gap-3 text-center text-sm">
-        {branches.map((branch, i) => (
-          <li key={branch.id} className={`${box} px-2 pt-2 pb-1.5`}>
-            <CarShape shape={branchShapes[i % branchShapes.length]!} />
-            {localName(branch)}: {branch.count}{" "}
-            {lang === "ar" ? "سيارة" : "cars"}
-          </li>
-        ))}
-      </ul>
+      {pictured.length ? (
+        <ul className="grid grid-cols-3 gap-3 text-sm">
+          {pictured.map((car) => (
+            <li key={car.id} className="relative overflow-hidden rounded-xl">
+              <img
+                src={`/api/v1/photos/${car.photoIds[0]}`}
+                alt=""
+                className="h-24 w-full object-cover"
+              />
+              <bdi className="absolute inset-x-0 bottom-0 truncate bg-linear-to-t from-screen to-transparent px-2 pt-5 pb-1 text-center font-semibold">
+                {car.make} {car.model}
+              </bdi>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <ul className="grid grid-cols-3 gap-3 text-center text-sm">
+          {branches.map((branch, i) => (
+            <li key={branch.id} className={`${box} px-2 pt-2 pb-1.5`}>
+              <CarShape shape={branchShapes[i % branchShapes.length]!} />
+              {localName(branch)}: {branch.count}{" "}
+              {lang === "ar" ? "سيارة" : "cars"}
+            </li>
+          ))}
+        </ul>
+      )}
       <div className="flex items-center gap-2 text-sm">
         {t("availableColors")}
         {stock.colors.map((color) => (
@@ -177,6 +173,7 @@ function CarsPreview({ stock }: PreviewProps) {
 }
 
 interface PreviewProps {
+  token: string;
   stock: InventorySummary;
   offers: ScreenOffers | null;
 }
@@ -206,10 +203,10 @@ function FinancePreview({ offers }: PreviewProps) {
         {sliders.map((slider) => (
           <div key={slider.label}>
             {slider.label}
-            <div className="mt-2 h-2 rounded-full bg-panel-line">
+            <div className="mt-2 h-2 rounded-full bg-white/10">
               <div
                 style={{ width: `${slider.percent}%` }}
-                className="h-full rounded-full bg-electric"
+                className="h-full rounded-full bg-linear-to-r from-brand-500 to-electric"
               />
             </div>
           </div>
@@ -245,7 +242,7 @@ function ReceptionPreview() {
       {steps.map((step, i) => (
         <li key={i} className="grid content-start gap-2">
           <span className="flex items-center gap-2 font-semibold">
-            <span className="grid size-7 shrink-0 place-items-center rounded-full bg-panel-line">
+            <span className="grid size-7 shrink-0 place-items-center rounded-full bg-electric text-screen">
               {i + 1}
             </span>
             {step.name}
@@ -296,11 +293,14 @@ const previews: Record<ScreenSection, (props: PreviewProps) => ReactNode> = {
 
 function SectionCard({
   section,
+  token,
   stock,
   offers,
+  order,
   onOpen,
 }: PreviewProps & {
   section: ScreenSection;
+  order: number;
   onOpen: () => void;
 }) {
   const { lang } = useI18n();
@@ -308,40 +308,67 @@ function SectionCard({
   const text = sectionText[section];
   const Preview = previews[section];
   return (
-    <section className="screen-card grid content-between gap-3 rounded-2xl bg-panel/80 p-4">
+    <section
+      className="screen-card glass rise grid content-between gap-3 rounded-3xl p-5"
+      style={{ animationDelay: `${order * 90}ms` }}
+    >
       <header className="flex items-start gap-4">
-        <span className="grid size-12 shrink-0 place-items-center rounded-lg border border-panel-line bg-screen/50 text-electric">
+        <span className="accent grid size-13 shrink-0 place-items-center rounded-2xl">
           <Icon name={section} className="size-8" />
         </span>
         <div>
-          <h2 className="text-xl leading-tight font-semibold">
+          <h2 className="text-xl leading-tight font-bold">
             {text[lang].title}
-            <span lang={other} className="block text-base font-medium">
+            <span
+              lang={other}
+              className="block text-sm font-medium text-electric"
+            >
               <bdi>{text[other].title}</bdi>
             </span>
           </h2>
           <p className="mt-1 text-sm text-slate-300">{text[lang].about}</p>
         </div>
-        {showsSamples(section, { stock, offers }) && (
+        {showsSamples(section, { token, stock, offers }) && (
           <SampleTag className="ms-auto shrink-0 text-sm" />
         )}
       </header>
-      <Preview stock={stock} offers={offers} />
+      <Preview token={token} stock={stock} offers={offers} />
       <button
         type="button"
         onClick={onOpen}
-        className="mx-auto min-h-12 rounded-lg border border-electric bg-electric/20 px-6 font-semibold active:bg-electric/40"
+        className="accent mx-auto flex min-h-12 w-full max-w-xs items-center justify-center gap-3 rounded-xl px-6 font-bold transition-transform active:scale-95"
       >
         {text[lang].action}
+        <Icon name="arrow" className="size-5 rtl:-scale-x-100" />
       </button>
     </section>
+  );
+}
+
+function Clock() {
+  const { lang } = useI18n();
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date()), 10_000);
+    return () => clearInterval(timer);
+  }, []);
+  return (
+    <time
+      dateTime={now.toISOString()}
+      className={`${box} flex min-h-10 items-center px-3 font-bold tabular-nums`}
+    >
+      {now.toLocaleTimeString(lang === "ar" ? "ar-EG" : "en-GB", {
+        hour: "2-digit",
+        minute: "2-digit",
+      })}
+    </time>
   );
 }
 
 function Ticker({ text }: { text: string }) {
   // Two identical halves, so the loop has no visible jump.
   return (
-    <div className="overflow-hidden border-t border-panel-line bg-panel py-2.5">
+    <div className="overflow-hidden border-y border-electric/30 bg-electric/10 py-2.5 font-semibold">
       <p className="sr-only">{text}</p>
       <div
         aria-hidden="true"
@@ -401,11 +428,11 @@ export function ScreenHome({
             <img
               src={dealer.logoUrl}
               alt=""
-              className="size-20 rounded-full bg-white"
+              className="size-20 rounded-2xl bg-white object-contain p-1.5"
             />
           )}
           <div>
-            <h1 className="text-3xl font-semibold">{localName(dealer)}</h1>
+            <h1 className="text-3xl font-bold">{localName(dealer)}</h1>
             <p className="text-lg text-electric">{welcome || t("tagline")}</p>
           </div>
         </div>
@@ -421,6 +448,7 @@ export function ScreenHome({
               />
               {t(online ? "online" : "offline")}
             </span>
+            <Clock />
             <LanguageButton className={`${box} px-3`} />
           </div>
           <p>
@@ -431,19 +459,24 @@ export function ScreenHome({
 
       {section && SectionView ? (
         <main className="flex flex-1 flex-col px-8 pb-4">
-          <section className="flex flex-1 flex-col gap-5 rounded-2xl border border-panel-line bg-panel/80 p-6">
+          <section className="screen-card glass rise flex flex-1 flex-col gap-5 rounded-3xl p-6">
             <header className="flex flex-wrap items-center gap-4">
               <button
                 type="button"
                 onClick={close}
-                className={`${box} min-h-12 px-6 font-semibold`}
+                className={`${box} flex min-h-12 items-center gap-2 px-6 font-semibold active:scale-95`}
               >
+                <Icon name="arrow" className="size-5 ltr:-scale-x-100" />
                 {t("back")}
               </button>
-              <h2 className="text-2xl font-semibold">
+              <span className="accent grid size-12 place-items-center rounded-xl">
+                <Icon name={section} className="size-7" />
+              </span>
+              <h2 className="text-2xl font-bold">
                 {sectionText[section][lang].title}
               </h2>
               {showsSamples(section, {
+                token,
                 stock,
                 offers: dealer.screenOffers,
               }) && <SampleTag className="ms-auto text-sm" />}
@@ -466,9 +499,11 @@ export function ScreenHome({
         <main
           className={`grid flex-1 gap-4 px-8 pb-4 ${sections.length > 1 ? "landscape:grid-cols-2" : ""}`}
         >
-          {sections.map((name) => (
+          {sections.map((name, order) => (
             <SectionCard
               key={name}
+              order={order}
+              token={token}
               section={name}
               stock={stock}
               offers={dealer.screenOffers}

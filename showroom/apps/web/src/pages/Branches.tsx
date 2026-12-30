@@ -15,10 +15,11 @@ import { useSession } from "../lib/session";
 import { useResource } from "../lib/useResource";
 
 export function Branches() {
-  const { t } = useI18n();
+  const { t, localName } = useI18n();
   const isAdmin = useSession().user?.role === "admin";
   const { data, error, reload } = useResource<Branch[]>("/branches");
   const [editing, setEditing] = useState<Branch | "new" | null>(null);
+  const [removing, setRemoving] = useState<Branch | null>(null);
   const branch = editing === "new" ? null : editing;
 
   const save = async (form: FormData) => {
@@ -70,15 +71,36 @@ export function Branches() {
                 {
                   label: t("edit"),
                   cell: (b: Branch) => (
-                    <Button variant="secondary" onClick={() => setEditing(b)}>
-                      {t("edit")}
-                    </Button>
+                    <div className="flex gap-2">
+                      <Button variant="secondary" onClick={() => setEditing(b)}>
+                        {t("edit")}
+                      </Button>
+                      {data && data.length > 1 && (
+                        <Button variant="danger" onClick={() => setRemoving(b)}>
+                          {t("delete")}
+                        </Button>
+                      )}
+                    </div>
                   ),
                 },
               ]
             : []),
         ]}
       />
+      {removing && (
+        <FormDialog
+          title={`${t("delete")} — ${localName(removing)}`}
+          submitLabel={t("delete")}
+          onClose={() => setRemoving(null)}
+          action={async () => {
+            await api("DELETE", `/branches/${removing.id}`);
+            setRemoving(null);
+            reload();
+          }}
+        >
+          {() => <p>{t("deleteBranchHint")}</p>}
+        </FormDialog>
+      )}
       {editing && (
         <FormDialog
           title={`${t(branch ? "edit" : "add")} — ${t("branch")}`}

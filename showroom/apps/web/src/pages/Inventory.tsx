@@ -11,6 +11,8 @@ import {
   type Vehicle,
 } from "@showroom/shared";
 import { useEffect, useState } from "react";
+import { Icon } from "../components/Icon";
+import { CarPhotos } from "../components/CarPhotos";
 import { ImportCars } from "../components/ImportCars";
 import {
   Button,
@@ -20,8 +22,11 @@ import {
   FormDialog,
   PageHeader,
   Pager,
+  Pill,
   SelectField,
+  StatCard,
   Table,
+  UploadButton,
 } from "../components/ui";
 import { api } from "../lib/api";
 import { numberOrNull } from "../lib/form";
@@ -30,6 +35,12 @@ import { useSession } from "../lib/session";
 import { useResource } from "../lib/useResource";
 
 const pageSize = 25;
+const statusTone = {
+  available: "green",
+  reserved: "amber",
+  sold: "gray",
+  in_transit: "blue",
+} as const;
 const noFilters = {
   q: "",
   branchId: "",
@@ -43,7 +54,12 @@ export const trimLabel = (trim: Trim) =>
 
 export function Inventory() {
   const { t, localName } = useI18n();
-  const isAdmin = useSession().user?.role === "admin";
+  const me = useSession().user;
+  const isAdmin = me?.role === "admin";
+  const [photosOf, setPhotosOf] = useState<{
+    vehicle: Vehicle;
+    files: File[];
+  } | null>(null);
   const [typed, setTyped] = useState("");
   const [filters, setFilters] = useState(noFilters);
   const [page, setPage] = useState(1);
@@ -98,26 +114,23 @@ export function Inventory() {
         }
       />
       {summary.data && (
-        <dl className="mb-6 flex flex-wrap gap-3">
-          {[
-            { id: "", label: t("inStock"), count: summary.data.total },
-            ...summary.data.byBranch.map((b) => ({
-              id: b.id,
-              label: localName(b),
-              count: b.count,
-            })),
-          ].map((item) => (
-            <div
-              key={item.id}
-              className="min-w-32 rounded-lg border border-neutral-200 px-4 py-3"
-            >
-              <dt className="text-sm text-neutral-600">{item.label}</dt>
-              <dd className="text-2xl font-semibold">{item.count}</dd>
-            </div>
+        <dl className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <StatCard
+            icon="cars"
+            label={t("inStock")}
+            value={summary.data.total}
+          />
+          {summary.data.byBranch.map((b) => (
+            <StatCard
+              key={b.id}
+              icon="pin"
+              label={localName(b)}
+              value={b.count}
+            />
           ))}
         </dl>
       )}
-      <div className="mb-4 grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-5">
+      <div className="card mb-4 grid items-end gap-3 p-4 sm:grid-cols-2 lg:grid-cols-5">
         <Field
           label={t("searchCars")}
           type="search"
@@ -183,7 +196,7 @@ export function Inventory() {
                   </strong>{" "}
                   {v.trimName} {v.year}
                 </bdi>
-                <bdi className="font-mono text-neutral-600">{v.vin}</bdi>
+                <bdi className="font-mono text-muted">{v.vin}</bdi>
                 {v.vin.startsWith("TEST0") && (
                   <span className="ms-2 rounded bg-amber-300 px-1.5 text-xs font-semibold">
                     {t("sampleData")}
@@ -193,22 +206,52 @@ export function Inventory() {
             ),
           },
           {
+            label: t("photos"),
+            cell: (v) => {
+              const first = v.photoIds[0];
+              const picture = first ? (
+                <img
+                  src={`/api/v1/photos/${first}`}
+                  alt=""
+                  className="h-11 w-16 min-w-16 rounded-lg object-cover"
+                />
+              ) : null;
+              // Staff change the photos of the cars in their own branch.
+              if (!isAdmin && v.branchId !== me?.branchId) {
+                return picture ?? "—";
+              }
+              return (
+                <Button
+                  variant={first ? "secondary" : "primary"}
+                  aria-label={`${t("photos")}: ${v.vin}`}
+                  onClick={() => setPhotosOf({ vehicle: v, files: [] })}
+                  className="flex items-center gap-2"
+                >
+                  {picture ?? <Icon name="upload" />}
+                  {first ? v.photoIds.length : t("uploadPhotos")}
+                </Button>
+              );
+            },
+          },
+          {
             label: t("status"),
             cell: (v) => (
               <button
                 type="button"
                 title={t("history")}
                 onClick={() => setHistoryOf(v)}
-                className="min-h-10 underline underline-offset-4"
+                className="min-h-10"
               >
-                {t(`status_${v.status}`)}
+                <Pill tone={statusTone[v.status]}>
+                  {t(`status_${v.status}`)}
+                </Pill>
               </button>
             ),
           },
           {
             label: t("branch"),
             cell: (v) =>
-              branchOptions.find((b) => b.value === v.branchId)?.label ?? "—",
+              localName({ nameAr: v.branchNameAr, nameEn: v.branchNameEn }),
           },
           {
             label: t("exteriorColor"),
@@ -246,11 +289,21 @@ export function Inventory() {
           branches={branchOptions}
           colors={colors}
           onClose={() => setEditing(null)}
-          onSaved={() => {
+          onSaved={(saved, files) => {
             setEditing(null);
+            // The car is saved first, so a bad photo cannot lose it.
+            if (files.length) setPhotosOf({ vehicle: saved, files });
             reload();
             summary.reload();
           }}
+        />
+      )}
+      {photosOf && (
+        <CarPhotos
+          vehicle={photosOf.vehicle}
+          files={photosOf.files}
+          onClose={() => setPhotosOf(null)}
+          onChanged={reload}
         />
       )}
       {importing && (
@@ -277,7 +330,7 @@ function ColorName({ color }: { color: Color | undefined }) {
     <span className="inline-flex items-center gap-2">
       <span
         style={{ background: color.hex }}
-        className="size-4 rounded-full border border-neutral-400"
+        className="size-4 rounded-full border border-line"
       />
       {localName(color)}
     </span>
@@ -304,7 +357,7 @@ function VehicleForm({
   branches: { value: string; label: string }[];
   colors: Color[];
   onClose: () => void;
-  onSaved: () => void;
+  onSaved: (vehicle: Vehicle, files: File[]) => void;
 }) {
   const { t, localName, errorText } = useI18n();
   const trims = useResource<Trim[]>("/catalog/trims");
@@ -328,10 +381,11 @@ function VehicleForm({
       installmentPrice: numberOrNull(form, "installmentPrice"),
       status: form.get("status"),
     };
-    await (vehicle
-      ? api("PATCH", `/vehicles/${vehicle.id}`, body)
-      : api("POST", "/vehicles", body));
-    onSaved();
+    const saved = await (vehicle
+      ? api<Vehicle>("PATCH", `/vehicles/${vehicle.id}`, body)
+      : api<Vehicle>("POST", "/vehicles", body));
+    const files = (form.getAll("photos") as File[]).filter((f) => f.size > 0);
+    onSaved(saved, files);
   };
 
   // The form's starting values depend on the models, so wait for them.
@@ -353,6 +407,12 @@ function VehicleForm({
     <FormDialog title={title} onClose={onClose} action={save}>
       {(fieldError) => (
         <>
+          <UploadButton
+            label={t("uploadPhotos")}
+            name="photos"
+            accept="image/png,image/jpeg,image/webp"
+            multiple
+          />
           <SelectField
             label={t("model")}
             name="trimId"
@@ -378,7 +438,21 @@ function VehicleForm({
             label={t("branch")}
             name="branchId"
             defaultValue={vehicle?.branchId}
-            options={branches}
+            // Or saving a sold car would move it out of its deleted branch.
+            options={
+              !vehicle || branches.some((b) => b.value === vehicle.branchId)
+                ? branches
+                : [
+                    ...branches,
+                    {
+                      value: vehicle.branchId,
+                      label: localName({
+                        nameAr: vehicle.branchNameAr,
+                        nameEn: vehicle.branchNameEn,
+                      }),
+                    },
+                  ]
+            }
           />
           <div className="grid grid-cols-2 gap-4">
             <SelectField

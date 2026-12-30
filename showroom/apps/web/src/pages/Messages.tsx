@@ -68,16 +68,11 @@ export function Messages() {
         />
       </div>
       {failure && <ErrorNote>{errorText(failure)}</ErrorNote>}
-      {!data && !error && <p className="text-neutral-600">{t("loading")}</p>}
-      {data?.data.length === 0 && (
-        <p className="text-neutral-600">{t("empty")}</p>
-      )}
+      {!data && !error && <p className="text-muted">{t("loading")}</p>}
+      {data?.data.length === 0 && <p className="text-muted">{t("empty")}</p>}
       <ul className="grid max-w-3xl gap-4">
         {data?.data.map((message) => (
-          <li
-            key={message.id}
-            className="grid gap-3 rounded-lg border border-neutral-200 p-4"
-          >
+          <li key={message.id} className="grid gap-3 card p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="font-semibold">{message.name}</h2>
               <StatusTag
@@ -85,7 +80,7 @@ export function Messages() {
                 label={t(`status_${message.status}`)}
               />
             </div>
-            <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-neutral-600">
+            <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted">
               <a
                 href={`mailto:${message.email}`}
                 dir="ltr"

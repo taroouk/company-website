@@ -27,7 +27,7 @@ export function Account({ user }: { user: User }) {
     <>
       <PageHeader title={t("account")} />
       <p className="font-medium">{user.fullName}</p>
-      <p className="mb-4 text-neutral-600">
+      <p className="mb-4 text-muted">
         {t(user.role)} · <span dir="ltr">{user.email}</span>
       </p>
       {user.role === "sales" && (

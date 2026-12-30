@@ -7,8 +7,9 @@ import type {
 import { useCallback, useEffect, useState } from "react";
 import { ScreenHome } from "../components/ScreenHome";
 import { LanguageButton, useSubmit } from "../components/ui";
-import { deviceApi, RequestError } from "../lib/api";
+import { deviceApi, openEvents, RequestError } from "../lib/api";
 import { useI18n } from "../lib/i18n";
+import { listenLive, useLive } from "../lib/live";
 
 const storageKey = "deviceToken";
 // Also how soon a change made in the dashboard appears.
@@ -52,8 +53,15 @@ export function Screen() {
     const beat = () => void connect(token);
     beat();
     const timer = setInterval(beat, refreshMs);
-    return () => clearInterval(timer);
+    const stop = listenLive((signal) => openEvents(signal, token));
+    return () => {
+      clearInterval(timer);
+      stop();
+    };
   }, [token, connect]);
+  useLive(() => {
+    if (token) void connect(token);
+  });
 
   const { busy, error, onSubmit } = useSubmit(async (form) => {
     const paired = await deviceApi<{ deviceToken: string; device: Device }>(
@@ -70,8 +78,13 @@ export function Screen() {
     return <ScreenHome {...view} token={token} online={!problem} />;
 
   return (
-    <main className="grid min-h-dvh place-items-center bg-screen p-6 text-white">
-      <div className="w-full max-w-md rounded-2xl border border-panel-line bg-panel p-8 text-center">
+    <main className="screen-bg grid min-h-dvh place-items-center p-6 text-white">
+      <div className="screen-card glass rise w-full max-w-md rounded-3xl p-9 text-center">
+        <img
+          src="/techno-icon.png"
+          alt=""
+          className="mx-auto mb-6 h-20 rounded-2xl bg-white p-2.5"
+        />
         {token ? (
           <>
             <h1 className="mb-2 text-2xl font-semibold">{t("loading")}</h1>
@@ -89,13 +102,13 @@ export function Screen() {
               minLength={8}
               maxLength={8}
               required
-              className="min-h-16 w-full rounded-lg border border-panel-line bg-screen text-center font-mono text-3xl tracking-widest uppercase"
+              className="min-h-16 w-full rounded-xl border border-white/15 bg-screen/70 text-center font-mono text-3xl tracking-widest uppercase focus:border-electric focus:ring-4 focus:ring-electric/25 focus:outline-none"
             />
             {error && <p role="alert">{errorText(error.code)}</p>}
             <button
               type="submit"
               disabled={busy}
-              className="min-h-14 rounded-lg bg-electric text-lg font-semibold text-screen disabled:opacity-50"
+              className="accent min-h-14 rounded-xl text-lg font-bold disabled:opacity-50"
             >
               {t("pair")}
             </button>

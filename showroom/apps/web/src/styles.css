@@ -2,9 +2,24 @@
 @import "@fontsource/ibm-plex-sans-arabic/400.css";
 @import "@fontsource/ibm-plex-sans-arabic/500.css";
 @import "@fontsource/ibm-plex-sans-arabic/600.css";
+@import "@fontsource/ibm-plex-sans-arabic/700.css";
 
 @theme {
   --font-sans: "IBM Plex Sans Arabic", system-ui, sans-serif;
+
+  /* Dashboards, taken from the logo's blues. */
+  --color-brand-50: #eef6ff;
+  --color-brand-100: #d9ebff;
+  --color-brand-500: #1d8fe1;
+  --color-brand-600: #0f6fc6;
+  --color-brand-700: #0c589f;
+  --color-ink: #0c1a2e;
+  --color-muted: #5a6b82;
+  --color-line: #e2e8f1;
+  --color-canvas: #f4f7fb;
+
+  --shadow-card:
+    0 1px 2px rgb(12 26 46 / 0.04), 0 8px 24px -12px rgb(12 26 46 / 0.12);
 
   /* Customer-facing screens, from the reference mockups. */
   --color-screen: #07101f;
@@ -13,13 +28,59 @@
   --color-electric: #55c8f5;
 }
 
+body {
+  background: var(--color-canvas);
+  color: var(--color-ink);
+}
+
+@layer components {
+  .card {
+    border: 1px solid var(--color-line);
+    border-radius: 1rem;
+    background: white;
+    box-shadow: var(--shadow-card);
+  }
+  .file-input::file-selector-button {
+    margin-inline-end: 0.75rem;
+    border-radius: 0.5rem;
+    background: var(--color-brand-50);
+    color: var(--color-brand-700);
+    padding: 0.35rem 0.75rem;
+    font-weight: 600;
+  }
+}
+
+.sidebar {
+  background: linear-gradient(175deg, #10264a, #08111f 70%);
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(0.6rem);
+  }
+}
+.rise {
+  animation: rise 0.4s ease-out backwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .rise {
+    animation: none;
+  }
+}
+dialog[open] {
+  animation: rise 0.2s ease-out;
+  box-shadow: 0 30px 80px -20px rgb(8 17 31 / 0.45);
+}
+
 :focus-visible {
   outline: 2px solid currentColor;
   outline-offset: 2px;
 }
 
 dialog::backdrop {
-  background: rgb(0 0 0 / 0.45);
+  background: rgb(8 17 31 / 0.55);
+  backdrop-filter: blur(3px);
 }
 
 /* Screens are read from a distance: everything scales with the display.
@@ -34,30 +95,45 @@ html:has([data-screen]) {
 }
 
 .screen-bg {
-  background: radial-gradient(
-    circle at 50% 0,
-    #17304f,
-    var(--color-screen) 65%
-  );
+  background:
+    radial-gradient(
+      60rem 30rem at 85% -5%,
+      rgb(29 143 225 / 0.28),
+      transparent
+    ),
+    radial-gradient(
+      50rem 30rem at 0% 105%,
+      rgb(85 200 245 / 0.14),
+      transparent
+    ),
+    linear-gradient(180deg, #0b1a30, var(--color-screen) 55%);
 }
 
-/* Bright corners on each section, from the mockups. */
-.screen-card {
-  position: relative;
-  border: 1px solid var(--color-panel-line);
+.glass {
+  border: 1px solid rgb(148 190 235 / 0.18);
+  background: linear-gradient(
+    160deg,
+    rgb(33 62 99 / 0.72),
+    rgb(13 28 50 / 0.82)
+  );
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.07),
+    0 1.2rem 2.5rem -1.5rem rgb(0 0 0 / 0.7);
 }
+
+.accent {
+  background: linear-gradient(120deg, #6fd6ff, #2f9bea);
+  color: var(--color-screen);
+  box-shadow: 0 0.6rem 1.6rem -0.6rem rgb(85 200 245 / 0.65);
+}
+
 .screen-card::before {
   content: "";
   position: absolute;
-  inset: -2px;
-  border: 3px solid #a9bfd6;
-  border-radius: inherit;
-  pointer-events: none;
-  mask:
-    linear-gradient(#000 0 0) 0 0 / 5rem 3.5rem no-repeat,
-    linear-gradient(#000 0 0) 100% 0 / 5rem 3.5rem no-repeat,
-    linear-gradient(#000 0 0) 0 100% / 5rem 3.5rem no-repeat,
-    linear-gradient(#000 0 0) 100% 100% / 5rem 3.5rem no-repeat;
+  inset-inline: 12%;
+  top: -1px;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, #6fd6ff, transparent);
 }
 
 .ticker {

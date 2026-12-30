@@ -7,6 +7,7 @@ import {
   Field,
   PageHeader,
   useSubmit,
+  UploadButton,
 } from "../components/ui";
 import { api, RequestError } from "../lib/api";
 import { useI18n } from "../lib/i18n";
@@ -62,14 +63,14 @@ export function Showroom({
     <div className="max-w-xl">
       <PageHeader title={t("myShowroom")} />
       {steps && (
-        <section className="mb-8 rounded-lg border border-neutral-200 p-4">
+        <section className="mb-8 card p-4">
           <h2 className="mb-3 font-semibold">{t("gettingStarted")}</h2>
           <ol className="grid gap-2">
             {steps.map((step) => (
               <li key={step.label} className="flex items-center gap-3">
                 <span
                   aria-label={step.done ? t("done") : undefined}
-                  className={`grid size-6 shrink-0 place-items-center rounded-full border border-black text-sm ${step.done ? "bg-black text-white" : ""}`}
+                  className={`grid size-6 shrink-0 place-items-center rounded-full border-2 text-sm font-bold ${step.done ? "border-brand-600 bg-brand-600 text-white" : "border-line text-muted"}`}
                 >
                   {step.done && "✓"}
                 </span>
@@ -80,9 +81,7 @@ export function Showroom({
                   {step.label}
                 </Link>
                 {step.optional && (
-                  <span className="text-sm text-neutral-600">
-                    {t("optional")}
-                  </span>
+                  <span className="text-sm text-muted">{t("optional")}</span>
                 )}
               </li>
             ))}
@@ -125,16 +124,13 @@ export function Showroom({
               className="mb-3 size-24 object-contain"
             />
           )}
-          <input
-            type="file"
+          <UploadButton
+            className="justify-self-start"
+            label={t("uploadLogo")}
             accept="image/png,image/jpeg,image/webp"
-            aria-label={t("logo")}
-            onChange={(event) => {
-              const file = event.target.files?.[0];
-              if (file) void upload(file);
-            }}
+            onFiles={([file]) => void upload(file!)}
           />
-          <p className="mt-2 text-sm text-neutral-600">{t("imageHint")}</p>
+          <p className="mt-2 text-sm text-muted">{t("imageHint")}</p>
           {problem && <ErrorNote>{errorText(problem)}</ErrorNote>}
         </>
       )}

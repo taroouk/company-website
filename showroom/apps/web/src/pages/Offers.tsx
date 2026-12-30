@@ -107,12 +107,9 @@ function OffersForm({ current }: { current: ScreenOffers | null }) {
           required
         />
       </div>
-      <p className="text-sm text-neutral-600">{t("planHint")}</p>
+      <p className="text-sm text-muted">{t("planHint")}</p>
       {planSlots.map((slot) => (
-        <fieldset
-          key={slot}
-          className="grid gap-4 rounded-lg border border-neutral-200 p-4 sm:grid-cols-2"
-        >
+        <fieldset key={slot} className="grid gap-4 card p-4 sm:grid-cols-2">
           <legend className="px-2 font-semibold">
             {t("plan")} {slot + 1}
           </legend>
@@ -150,11 +147,9 @@ function OffersForm({ current }: { current: ScreenOffers | null }) {
           </div>
         </fieldset>
       ))}
-      <fieldset className="grid gap-4 rounded-lg border border-neutral-200 p-4 sm:grid-cols-2">
+      <fieldset className="grid gap-4 card p-4 sm:grid-cols-2">
         <legend className="px-2 font-semibold">{t("offers")}</legend>
-        <p className="text-sm text-neutral-600 sm:col-span-2">
-          {t("offerHint")}
-        </p>
+        <p className="text-sm text-muted sm:col-span-2">{t("offerHint")}</p>
         {offerFields.map(([name, label]) => (
           <Field
             key={name}

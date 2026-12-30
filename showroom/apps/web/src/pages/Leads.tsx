@@ -6,11 +6,13 @@ import {
   type Salesperson,
 } from "@showroom/shared";
 import { useEffect, useState } from "react";
+import { AddCustomer } from "../components/AddCustomer";
 import {
   Button,
   ErrorNote,
   PageHeader,
   Pager,
+  Pill,
   SelectField,
   Table,
 } from "../components/ui";
@@ -46,6 +48,10 @@ function LeadList({
   const [status, setStatus] = useState("");
   const [page, setPage] = useState(1);
   const [problem, setProblem] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
+  const me = useSession().user;
+  const isAdmin = me?.role === "admin";
+  const isSales = me?.role === "sales";
   const { data, error, reload } = useResource<Page<Lead>>(
     `/leads?page=${page}&pageSize=${pageSize}${status && `&status=${status}`}`,
   );
@@ -66,18 +72,36 @@ function LeadList({
     reload();
   };
 
-  const select = "min-h-10 rounded-md border border-neutral-300 bg-white px-2";
+  const claim = async (lead: Lead) => {
+    setProblem(null);
+    try {
+      await api("POST", `/leads/${lead.id}/claim`);
+    } catch (caught) {
+      setProblem(caught instanceof RequestError ? caught.code : "internal");
+    }
+    reload();
+  };
+
+  const select =
+    "min-h-10 rounded-lg border border-line bg-white px-2 font-medium";
   return (
     <>
       <PageHeader
         title={title}
         action={
-          <Button variant="secondary" onClick={reload}>
-            {t("refresh")}
-          </Button>
+          <div className="flex gap-2">
+            <Button variant="secondary" onClick={reload}>
+              {t("refresh")}
+            </Button>
+            {salespeople && (
+              <Button onClick={() => setAdding(true)}>
+                {t("addCustomer")}
+              </Button>
+            )}
+          </div>
         }
       />
-      <div className="mb-5 max-w-60">
+      <div className="card mb-4 max-w-72 p-4">
         <SelectField
           label={t("status")}
           value={status}
@@ -105,9 +129,13 @@ function LeadList({
             cell: (lead) => (
               <>
                 <bdi className="block font-semibold">{lead.name}</bdi>
-                <a href={`tel:${lead.phone}`} dir="ltr" className="underline">
-                  {lead.phone}
-                </a>
+                {lead.phone ? (
+                  <a href={`tel:${lead.phone}`} dir="ltr" className="underline">
+                    {lead.phone}
+                  </a>
+                ) : (
+                  <span className="text-muted">{t("phoneAfterClaim")}</span>
+                )}
               </>
             ),
           },
@@ -120,8 +148,35 @@ function LeadList({
                 </span>
                 {t(`timing_${lead.timing}`)}
                 {lead.car && <bdi className="block">{lead.car}</bdi>}
+                {lead.category && (
+                  <span className="block">
+                    {t("requestedType")}: {t(`category_${lead.category}`)}
+                  </span>
+                )}
+                {lead.downPayment !== null && (
+                  <span className="block">
+                    {t("downPaymentAmount")}:{" "}
+                    <bdi>{lead.downPayment.toLocaleString("en-US")}</bdi>{" "}
+                    {t("egp")}
+                  </span>
+                )}
               </>
             ),
+          },
+          {
+            label: t("claim"),
+            cell: (lead) =>
+              lead.acceptedAt ? (
+                <Pill tone="green">{t("claimed")}</Pill>
+              ) : lead.status === "closed" ? (
+                "—"
+              ) : isSales || lead.assignedTo ? (
+                <Button onClick={() => claim(lead)}>
+                  {t(isSales ? "claimCustomer" : "markClaimed")}
+                </Button>
+              ) : (
+                <Pill tone="amber">{t("notClaimed")}</Pill>
+              ),
           },
           {
             label: t("status"),
@@ -129,6 +184,7 @@ function LeadList({
               <select
                 aria-label={`${t("status")}: ${lead.name}`}
                 value={lead.status}
+                disabled={isSales && !lead.assignedTo}
                 onChange={(event) =>
                   update(lead, { status: event.target.value })
                 }
@@ -176,10 +232,11 @@ function LeadList({
             : []),
           {
             label: t("branch"),
-            cell: (lead) => {
-              const branch = branches.find((b) => b.id === lead.branchId);
-              return branch ? localName(branch) : "—";
-            },
+            cell: (lead) =>
+              localName({
+                nameAr: lead.branchNameAr,
+                nameEn: lead.branchNameEn,
+              }),
           },
           {
             label: t("date"),
@@ -197,6 +254,18 @@ function LeadList({
         total={data?.total ?? 0}
         onChange={setPage}
       />
+      {adding && salespeople && (
+        <AddCustomer
+          branches={branches.filter((b) => b.isActive)}
+          salespeople={salespeople}
+          chooseBranch={isAdmin}
+          onClose={() => setAdding(false)}
+          onAdded={() => {
+            setAdding(false);
+            reload();
+          }}
+        />
+      )}
     </>
   );
 }

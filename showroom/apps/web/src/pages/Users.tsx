@@ -33,6 +33,7 @@ export function Users() {
   );
   const branches = useResource<Branch[]>("/branches").data ?? [];
   const [editing, setEditing] = useState<User | "new" | null>(null);
+  const [removing, setRemoving] = useState<User | null>(null);
   const user = editing === "new" ? null : editing;
   // Techno has no branches, and only its admins can manage the website.
   const isPlatform = me?.isPlatform === true;
@@ -78,7 +79,15 @@ export function Users() {
             cell: (u) => <span dir="ltr">{u.email}</span>,
           },
           { label: t("role"), cell: (u) => t(u.role) },
-          { label: t("branch"), cell: (u) => branchName(u.branchId) },
+          // Techno has no branches.
+          ...(isPlatform
+            ? []
+            : [
+                {
+                  label: t("branch"),
+                  cell: (u: User) => branchName(u.branchId),
+                },
+              ]),
           {
             label: t("status"),
             cell: (u) => (
@@ -91,9 +100,16 @@ export function Users() {
           {
             label: t("edit"),
             cell: (u) => (
-              <Button variant="secondary" onClick={() => setEditing(u)}>
-                {t("edit")}
-              </Button>
+              <div className="flex gap-2">
+                <Button variant="secondary" onClick={() => setEditing(u)}>
+                  {t("edit")}
+                </Button>
+                {u.id !== me?.id && (
+                  <Button variant="danger" onClick={() => setRemoving(u)}>
+                    {t("delete")}
+                  </Button>
+                )}
+              </div>
             ),
           },
         ]}
@@ -104,6 +120,20 @@ export function Users() {
         total={data?.total ?? 0}
         onChange={setPage}
       />
+      {removing && (
+        <FormDialog
+          title={`${t("delete")} — ${removing.fullName}`}
+          submitLabel={t("delete")}
+          onClose={() => setRemoving(null)}
+          action={async () => {
+            await api("DELETE", `/users/${removing.id}`);
+            setRemoving(null);
+            reload();
+          }}
+        >
+          {() => <p>{t("deleteUserHint")}</p>}
+        </FormDialog>
+      )}
       {editing && (
         <FormDialog
           title={`${t(user ? "edit" : "add")} — ${t("users")}`}

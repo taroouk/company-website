@@ -9,27 +9,32 @@ import {
 } from "react";
 import { RequestError } from "../lib/api";
 import { useI18n } from "../lib/i18n";
+import { Icon, type IconName } from "./Icon";
 
 export function Button({
   variant = "primary",
   className = "",
   ...props
-}: ComponentProps<"button"> & { variant?: "primary" | "secondary" }) {
-  const look =
-    variant === "primary"
-      ? "bg-black text-white hover:bg-neutral-800"
-      : "border border-neutral-300 bg-white hover:bg-neutral-100";
+}: ComponentProps<"button"> & {
+  variant?: "primary" | "secondary" | "danger";
+}) {
+  const look = {
+    primary: "bg-brand-600 text-white shadow-sm hover:bg-brand-700",
+    secondary:
+      "border border-line bg-white text-ink shadow-xs hover:border-brand-500 hover:bg-brand-50",
+    danger: "border border-red-200 bg-white text-red-700 hover:bg-red-50",
+  }[variant];
   return (
     <button
       type="button"
-      className={`min-h-10 rounded-md px-4 text-sm font-medium whitespace-nowrap disabled:opacity-50 ${look} ${className}`}
+      className={`min-h-10 rounded-lg px-4 text-sm font-semibold whitespace-nowrap transition-colors disabled:pointer-events-none disabled:opacity-50 ${look} ${className}`}
       {...props}
     />
   );
 }
 
 const control =
-  "w-full min-h-11 rounded-md border border-neutral-300 bg-white px-3 aria-invalid:border-red-600";
+  "file-input w-full min-h-11 rounded-lg border border-line bg-white px-3 transition-shadow focus:border-brand-500 focus:ring-4 focus:ring-brand-100 focus:outline-none aria-invalid:border-red-600";
 
 function Labelled({
   id,
@@ -54,7 +59,7 @@ function Labelled({
       {note && (
         <p
           id={`${id}-note`}
-          className={`text-sm ${error ? "text-red-700" : "text-neutral-600"}`}
+          className={`text-sm ${error ? "text-red-700" : "text-muted"}`}
         >
           {note}
         </p>
@@ -144,15 +149,62 @@ export function CheckField({
 }: { label: string } & ComponentProps<"input">) {
   return (
     <label className="flex min-h-11 items-center gap-3 text-sm font-medium">
-      <input type="checkbox" className="size-5 accent-black" {...props} />
+      <input type="checkbox" className="size-5 accent-brand-600" {...props} />
       {label}
     </label>
   );
 }
 
+/** A file chooser that looks like the button it is. */
+export function UploadButton({
+  label,
+  onFiles,
+  className = "",
+  ...props
+}: Omit<ComponentProps<"input">, "type" | "className" | "onChange"> & {
+  label: string;
+  onFiles?: (files: File[]) => void;
+  className?: string;
+}) {
+  const [chosen, setChosen] = useState<string[]>([]);
+  return (
+    <div className={`grid gap-1.5 ${className}`}>
+      <label
+        className={`flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg bg-brand-600 px-4 text-sm font-semibold text-white shadow-sm focus-within:outline-2 focus-within:outline-offset-2 hover:bg-brand-700 ${props.disabled ? "pointer-events-none opacity-50" : ""}`}
+      >
+        <Icon name="upload" />
+        {label}
+        <input
+          {...props}
+          type="file"
+          className="sr-only"
+          onChange={(event) => {
+            const files = [...(event.target.files ?? [])];
+            if (onFiles) {
+              // Cleared, so the same file can be chosen again.
+              event.target.value = "";
+              if (files.length) onFiles(files);
+            } else {
+              setChosen(files.map((file) => file.name));
+            }
+          }}
+        />
+      </label>
+      {chosen.length > 0 && (
+        <p dir="auto" className="text-sm break-all text-muted">
+          {chosen.join("، ")}
+        </p>
+      )}
+    </div>
+  );
+}
+
 export function ErrorNote({ children }: { children: ReactNode }) {
   return (
-    <p role="alert" className="text-sm font-medium text-red-700">
+    <p
+      role="alert"
+      className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-700"
+    >
       {children}
     </p>
   );
@@ -205,9 +257,9 @@ export function Dialog({
         event.preventDefault();
         onClose();
       }}
-      className="m-auto w-[min(28rem,calc(100vw-2rem))] rounded-lg p-6"
+      className="m-auto max-h-[92dvh] w-[min(30rem,calc(100vw-2rem))] rounded-2xl bg-white p-6 text-ink"
     >
-      <h2 id={titleId} className="mb-5 text-lg font-semibold">
+      <h2 id={titleId} className="mb-5 text-xl font-bold">
         {title}
       </h2>
       {children}
@@ -260,8 +312,8 @@ export function PageHeader({
   action?: ReactNode;
 }) {
   return (
-    <div className="mb-6 flex min-h-10 items-center justify-between gap-4">
-      <h1 className="text-2xl font-semibold">{title}</h1>
+    <div className="mb-6 flex min-h-10 flex-wrap items-center justify-between gap-4">
+      <h1 className="text-3xl font-bold tracking-tight">{title}</h1>
       {action}
     </div>
   );
@@ -289,18 +341,18 @@ export function Table<T extends { id: string }>({
       </div>
     );
   }
-  if (!rows) return <p className="text-neutral-600">{t("loading")}</p>;
-  if (!rows.length) return <p className="text-neutral-600">{t("empty")}</p>;
+  if (!rows) return <Placeholder busy>{t("loading")}</Placeholder>;
+  if (!rows.length) return <Placeholder>{t("empty")}</Placeholder>;
   return (
-    <div className="overflow-x-auto rounded-lg border border-neutral-200">
+    <div className="card rise overflow-x-auto">
       <table className="w-full text-sm">
-        <thead className="bg-neutral-50 text-neutral-600">
+        <thead className="border-b border-line bg-slate-50/80 text-xs text-muted">
           <tr>
             {columns.map((column) => (
               <th
                 key={column.label}
                 scope="col"
-                className="px-4 py-3 text-start font-medium whitespace-nowrap"
+                className="px-4 py-3.5 text-start font-semibold whitespace-nowrap"
               >
                 {column.label}
               </th>
@@ -309,7 +361,10 @@ export function Table<T extends { id: string }>({
         </thead>
         <tbody>
           {rows.map((row) => (
-            <tr key={row.id} className="border-t border-neutral-200">
+            <tr
+              key={row.id}
+              className="border-t border-line transition-colors first:border-t-0 hover:bg-brand-50/50"
+            >
               {columns.map((column) => (
                 <td key={column.label} className="px-4 py-3 whitespace-nowrap">
                   {column.cell(row)}
@@ -361,13 +416,68 @@ export function Pager({
 }
 
 export function StatusTag({ on, label }: { on: boolean; label: string }) {
+  return <Pill tone={on ? "green" : "gray"}>{label}</Pill>;
+}
+
+const tones = {
+  green: "bg-emerald-50 text-emerald-700 ring-emerald-600/20",
+  amber: "bg-amber-50 text-amber-800 ring-amber-600/25",
+  blue: "bg-brand-50 text-brand-700 ring-brand-600/20",
+  red: "bg-red-50 text-red-700 ring-red-600/20",
+  gray: "bg-slate-100 text-slate-600 ring-slate-500/20",
+};
+export type Tone = keyof typeof tones;
+
+export function Pill({ tone, children }: { tone: Tone; children: ReactNode }) {
   return (
-    <span className="inline-flex items-center gap-2">
-      <span
-        className={`size-2 rounded-full border border-black ${on ? "bg-black" : ""}`}
-      />
-      {label}
+    <span
+      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset ${tones[tone]}`}
+    >
+      <span className="size-1.5 rounded-full bg-current" />
+      {children}
     </span>
+  );
+}
+
+/** Stands in for a list that is loading or has nothing in it. */
+export function Placeholder({
+  busy,
+  children,
+}: {
+  busy?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <div className="card grid justify-items-center gap-3 px-6 py-14 text-center text-muted">
+      <span
+        className={`grid size-14 place-items-center rounded-2xl bg-brand-50 text-brand-600 ${busy ? "animate-pulse" : ""}`}
+      >
+        <Icon name={busy ? "clock" : "inbox"} className="size-7" />
+      </span>
+      <p className="font-medium">{children}</p>
+    </div>
+  );
+}
+
+export function StatCard({
+  label,
+  value,
+  icon,
+}: {
+  label: ReactNode;
+  value: ReactNode;
+  icon: IconName;
+}) {
+  return (
+    <div className="card rise flex items-start justify-between gap-3 p-5">
+      <div className="min-w-0">
+        <dt className="text-sm font-medium text-muted">{label}</dt>
+        <dd className="mt-1 text-3xl font-bold tabular-nums">{value}</dd>
+      </div>
+      <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-600">
+        <Icon name={icon} className="size-6" />
+      </span>
+    </div>
   );
 }
 

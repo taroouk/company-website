@@ -122,8 +122,8 @@ export function Dealerships() {
             cell: (d) => (
               <>
                 <bdi className="block font-semibold">{localName(d)}</bdi>
-                <bdi className="block text-neutral-600">{d.ownerName}</bdi>
-                <bdi className="block text-neutral-600">{d.ownerEmail}</bdi>
+                <bdi className="block text-muted">{d.ownerName}</bdi>
+                <bdi className="block text-muted">{d.ownerEmail}</bdi>
                 {d.phone && (
                   <a href={`tel:${d.phone}`} dir="ltr" className="underline">
                     {d.phone}
@@ -173,8 +173,6 @@ export function Dealerships() {
               </div>
             ),
           },
-          { label: t("branches"), cell: (d) => d.branches },
-          { label: t("inStock"), cell: (d) => d.cars },
           { label: t("devices"), cell: (d) => d.screens },
           { label: t("leads"), cell: (d) => d.customers },
           {
@@ -330,13 +328,11 @@ function Accounts({
         {data?.map((account) => (
           <li
             key={account.id}
-            className="flex items-center justify-between gap-3 border-b border-neutral-200 pb-3 text-sm"
+            className="flex items-center justify-between gap-3 border-b border-line pb-3 text-sm"
           >
             <div className="min-w-0">
               <bdi className="block font-semibold">{account.fullName}</bdi>
-              <bdi className="block break-all text-neutral-600">
-                {account.email}
-              </bdi>
+              <bdi className="block break-all text-muted">{account.email}</bdi>
               {t(account.role)}
               {!account.isActive && ` · ${t("inactive")}`}
             </div>
